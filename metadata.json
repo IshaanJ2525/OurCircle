@@ -1,0 +1,6 @@
+{
+  "name": "Kith — Family Hub",
+  "description": "Shared family schedule, live whereabouts, real-time grocery errands, chore nudges, group chat, and credit card expense tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

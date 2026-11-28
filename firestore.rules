@@ -1,0 +1,507 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isFamilyMember(familyId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid));
+    }
+
+    function isFamilyOwner(familyId) {
+      return isFamilyMember(familyId) &&
+        get(/databases/$(database)/documents/families/$(familyId)/members/$(request.auth.uid)).data.role == 'owner';
+    }
+
+    function isValidAvatarColor(c) {
+      return c in ['cyan', 'teal', 'sky', 'slate', 'indigo'];
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // --- Validation Blueprints ---
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'familyId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'familyId', 'createdAt', 'updatedAt'])
+        && data.uid is string && isValidId(data.uid) && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 256
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.familyId is string && data.familyId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFamily(data) {
+      return data.keys().hasAll(['name', 'inviteCode', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'circleType', 'inviteCode', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && (!('circleType' in data) || data.circleType in ['family', 'friends', 'solo'])
+        && data.inviteCode is string && data.inviteCode.size() >= 6 && data.inviteCode.size() <= 16 && data.inviteCode.matches('^[A-Z0-9]+$')
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFamilyInvite(data, inviteCode) {
+      return data.keys().hasAll(['inviteCode', 'familyId', 'familyName', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['inviteCode', 'familyId', 'familyName', 'circleType', 'ownerId', 'createdAt'])
+        && data.inviteCode is string && data.inviteCode == inviteCode && data.inviteCode.size() >= 6 && data.inviteCode.size() <= 16 && data.inviteCode.matches('^[A-Z0-9]+$')
+        && data.familyId is string && isValidId(data.familyId)
+        && data.familyName is string && data.familyName.size() >= 1 && data.familyName.size() <= 80
+        && (!('circleType' in data) || data.circleType in ['family', 'friends', 'solo'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserCircle(data, circleId) {
+      return data.keys().hasAll(['circleId', 'name', 'circleType', 'role', 'avatarColor', 'joinedAt', 'updatedAt'])
+        && data.keys().hasOnly(['circleId', 'name', 'circleType', 'role', 'avatarColor', 'joinedAt', 'updatedAt'])
+        && data.circleId is string && isValidId(data.circleId) && data.circleId == circleId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.circleType in ['family', 'friends', 'solo']
+        && data.role in ['owner', 'member']
+        && isValidAvatarColor(data.avatarColor)
+        && data.joinedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFamilyMember(data, memberId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'whereabouts', 'etaText', 'birthday', 'avatarColor', 'statusUpdatedAt', 'joinedAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'whereabouts', 'etaText', 'birthday', 'avatarColor', 'inviteCodeUsed', 'statusUpdatedAt', 'joinedAt', 'updatedAt'])
+        && data.uid is string && isValidId(data.uid) && data.uid == memberId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.role in ['owner', 'member']
+        && data.whereabouts is string && data.whereabouts.size() <= 80
+        && data.etaText is string && data.etaText.size() <= 80
+        && data.birthday is string && (data.birthday == '' || isValidDateStr(data.birthday))
+        && isValidAvatarColor(data.avatarColor)
+        && (!('inviteCodeUsed' in data) || (data.inviteCodeUsed is string && data.inviteCodeUsed.size() <= 16))
+        && data.statusUpdatedAt is timestamp
+        && data.joinedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFamilyEvent(data) {
+      return data.keys().hasAll(['title', 'category', 'date', 'time', 'location', 'notes', 'recurringYearly', 'createdBy', 'createdByName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'category', 'date', 'time', 'location', 'notes', 'recurringYearly', 'createdBy', 'createdByName', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category in ['event', 'birthday', 'anniversary', 'outing']
+        && isValidDateStr(data.date)
+        && data.time is string && data.time.size() <= 10
+        && data.location is string && data.location.size() <= 140
+        && data.notes is string && data.notes.size() <= 500
+        && data.recurringYearly is bool
+        && data.createdBy is string && isValidId(data.createdBy)
+        && data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMealPlan(data) {
+      return data.keys().hasAll(['date', 'slot', 'title', 'dietaryNote', 'cookName', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['date', 'slot', 'title', 'dietaryNote', 'cookName', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidDateStr(data.date)
+        && data.slot in ['breakfast', 'lunch', 'dinner', 'snack']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.dietaryNote is string && data.dietaryNote.size() <= 160
+        && data.cookName is string && data.cookName.size() <= 80
+        && data.createdBy is string && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGroceryItem(data) {
+      return data.keys().hasAll(['name', 'quantity', 'category', 'checked', 'addedBy', 'addedByName', 'checkedByName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'quantity', 'category', 'checked', 'addedBy', 'addedByName', 'checkedByName', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.quantity is string && data.quantity.size() <= 40
+        && data.category in ['Produce', 'Dairy & Eggs', 'Bakery', 'Pantry', 'Frozen', 'Household', 'Other']
+        && data.checked is bool
+        && data.addedBy is string && isValidId(data.addedBy)
+        && data.addedByName is string && data.addedByName.size() >= 1 && data.addedByName.size() <= 80
+        && data.checkedByName is string && data.checkedByName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFamilyTask(data) {
+      return data.keys().hasAll(['title', 'assigneeId', 'assigneeName', 'dueText', 'priority', 'completed', 'lastNudgeAt', 'lastNudgeByName', 'nudgeCount', 'createdBy', 'createdByName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'assigneeId', 'assigneeName', 'dueText', 'priority', 'completed', 'lastNudgeAt', 'lastNudgeByName', 'nudgeCount', 'createdBy', 'createdByName', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.assigneeId is string && data.assigneeId.size() <= 128
+        && data.assigneeName is string && data.assigneeName.size() >= 1 && data.assigneeName.size() <= 80
+        && data.dueText is string && data.dueText.size() <= 60
+        && data.priority in ['normal', 'urgent']
+        && data.completed is bool
+        && data.lastNudgeAt is timestamp
+        && data.lastNudgeByName is string && data.lastNudgeByName.size() <= 80
+        && data.nudgeCount is int && data.nudgeCount >= 0 && data.nudgeCount <= 10000
+        && data.createdBy is string && isValidId(data.createdBy)
+        && data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['text', 'messageType', 'senderId', 'senderName', 'senderColor', 'createdAt'])
+        && data.keys().hasOnly(['text', 'messageType', 'senderId', 'senderName', 'senderColor', 'createdAt'])
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 1000
+        && data.messageType in ['text', 'arrival', 'reminder', 'grocery']
+        && data.senderId is string && isValidId(data.senderId)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+        && isValidAvatarColor(data.senderColor)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCreditCard(data) {
+      return data.keys().hasAll(['nickname', 'issuer', 'last4', 'creditLimit', 'currentBalance', 'dueAmount', 'dueDate', 'useStatus', 'guidanceNote', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['nickname', 'issuer', 'last4', 'creditLimit', 'currentBalance', 'dueAmount', 'dueDate', 'useStatus', 'guidanceNote', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 80
+        && data.issuer is string && data.issuer.size() >= 1 && data.issuer.size() <= 60
+        && data.last4 is string && data.last4.size() == 4 && data.last4.matches('^[0-9]{4}$')
+        && (data.creditLimit is int || data.creditLimit is float) && data.creditLimit >= 0 && data.creditLimit <= 10000000
+        && (data.currentBalance is int || data.currentBalance is float) && data.currentBalance >= 0 && data.currentBalance <= 10000000
+        && (data.dueAmount is int || data.dueAmount is float) && data.dueAmount >= 0 && data.dueAmount <= 10000000
+        && isValidDateStr(data.dueDate)
+        && data.useStatus in ['use_now', 'hold']
+        && data.guidanceNote is string && data.guidanceNote.size() <= 160
+        && data.createdBy is string && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFamilyExpense(data) {
+      return data.keys().hasAll(['title', 'amount', 'category', 'cardId', 'cardLabel', 'date', 'paidBy', 'paidByName', 'createdAt'])
+        && data.keys().hasOnly(['title', 'amount', 'category', 'cardId', 'cardLabel', 'date', 'paidBy', 'paidByName', 'createdAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && (data.amount is int || data.amount is float) && data.amount > 0 && data.amount <= 10000000
+        && data.category in ['Groceries', 'Dining', 'Utilities', 'Transport', 'Shopping', 'Health', 'Family']
+        && data.cardId is string && data.cardId.size() <= 128
+        && data.cardLabel is string && data.cardLabel.size() >= 1 && data.cardLabel.size() <= 80
+        && isValidDateStr(data.date)
+        && data.paidBy is string && isValidId(data.paidBy)
+        && data.paidByName is string && data.paidByName.size() >= 1 && data.paidByName.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Private User Profile (PII Isolated to Owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn() && isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'familyId', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['familyId', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        );
+      allow delete: if false;
+
+      // 1b. User's Circle Memberships Index (for multi-circle switching)
+      match /circles/{circleId} {
+        allow get, list: if isValidId(userId) && isOwner(userId);
+        allow create: if isSignedIn() && isValidId(userId) && isValidId(circleId) && isOwner(userId)
+          && isValidUserCircle(incoming(), circleId)
+          && incoming().joinedAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isSignedIn() && isValidId(userId) && isValidId(circleId) && isOwner(userId)
+          && isValidUserCircle(incoming(), circleId)
+          && incoming().circleId == existing().circleId
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'circleType', 'avatarColor', 'updatedAt']);
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(circleId) && isOwner(userId);
+      }
+
+      // 1c. Push Devices (FCM tokens; only Cloud Functions read them for other users)
+      match /devices/{deviceId} {
+        allow get, list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidId(deviceId)
+          && incoming().keys().hasOnly(['token', 'platform', 'updatedAt'])
+          && incoming().token is string && incoming().token.size() > 20 && incoming().token.size() <= 4096
+          && incoming().platform in ['web', 'ios', 'android']
+          && incoming().updatedAt == request.time;
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // 2. Exact-Code Invite Lookup (No enumeration)
+    match /familyInvites/{inviteCode} {
+      allow get: if isSignedIn() && isValidId(inviteCode);
+      allow list: if false;
+      allow create: if isSignedIn() && isValidId(inviteCode)
+        && isValidFamilyInvite(incoming(), inviteCode)
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/families/$(incoming().familyId));
+      allow delete: if isSignedIn() && isValidId(inviteCode)
+        && existing().ownerId == request.auth.uid;
+      allow update: if false;
+    }
+
+    // 3. Family Workspace
+    match /families/{familyId} {
+      allow get: if isValidId(familyId) && isFamilyMember(familyId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(familyId)
+        && isValidFamily(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && getAfter(/databases/$(database)/documents/familyInvites/$(incoming().inviteCode)).data.familyId == familyId
+        && getAfter(/databases/$(database)/documents/familyInvites/$(incoming().inviteCode)).data.ownerId == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(familyId) && isFamilyOwner(familyId)
+        && isValidFamily(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().inviteCode == existing().inviteCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['circleType', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'circleType', 'updatedAt'])
+        );
+      allow delete: if false;
+
+      // 4. Family Members Roster (No PII)
+      match /members/{memberId} {
+        allow get, list: if isFamilyMember(familyId);
+        allow create: if isSignedIn() && isValidId(familyId) && isValidId(memberId)
+          && isValidFamilyMember(incoming(), memberId)
+          && incoming().statusUpdatedAt == request.time
+          && incoming().joinedAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            (
+              memberId == request.auth.uid &&
+              incoming().role == 'owner' &&
+              'inviteCodeUsed' in incoming() &&
+              isValidId(incoming().inviteCodeUsed) &&
+              getAfter(/databases/$(database)/documents/families/$(familyId)).data.ownerId == request.auth.uid &&
+              getAfter(/databases/$(database)/documents/familyInvites/$(incoming().inviteCodeUsed)).data.familyId == familyId
+            ) ||
+            (
+              memberId == request.auth.uid &&
+              incoming().role == 'member' &&
+              'inviteCodeUsed' in incoming() &&
+              isValidId(incoming().inviteCodeUsed) &&
+              exists(/databases/$(database)/documents/families/$(familyId)) &&
+              exists(/databases/$(database)/documents/familyInvites/$(incoming().inviteCodeUsed)) &&
+              get(/databases/$(database)/documents/familyInvites/$(incoming().inviteCodeUsed)).data.familyId == familyId
+            ) ||
+            (
+              isFamilyOwner(familyId) &&
+              incoming().role == 'member'
+            )
+          );
+        allow update: if isSignedIn() && isValidId(familyId) && isValidId(memberId)
+          && isFamilyMember(familyId)
+          && isValidFamilyMember(incoming(), memberId)
+          && incoming().uid == existing().uid
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().updatedAt == request.time
+          && (
+            (
+              (memberId == request.auth.uid || isFamilyOwner(familyId)) &&
+              incoming().role == existing().role &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['whereabouts', 'etaText', 'statusUpdatedAt', 'updatedAt']) &&
+              incoming().statusUpdatedAt == request.time
+            ) ||
+            (
+              (memberId == request.auth.uid || isFamilyOwner(familyId)) &&
+              incoming().role == existing().role &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'birthday', 'avatarColor', 'updatedAt'])
+            )
+          );
+        allow delete: if isSignedIn() && isValidId(familyId) && isValidId(memberId)
+          && ((memberId == request.auth.uid && existing().role != 'owner') || (isFamilyOwner(familyId) && memberId != request.auth.uid));
+      }
+
+      // 5. Shared Events, Outings, Birthdays & Anniversaries
+      match /events/{eventId} {
+        allow get, list: if isFamilyMember(familyId);
+        allow create: if isSignedIn() && isValidId(familyId) && isValidId(eventId)
+          && isFamilyMember(familyId)
+          && isValidFamilyEvent(incoming())
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isSignedIn() && isValidId(familyId) && isValidId(eventId)
+          && isFamilyMember(familyId)
+          && isValidFamilyEvent(incoming())
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdByName == existing().createdByName
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'date', 'time', 'location', 'notes', 'recurringYearly', 'updatedAt']);
+        allow delete: if isSignedIn() && isValidId(familyId) && isValidId(eventId)
+          && isFamilyMember(familyId);
+      }
+
+      // 6. Meal Plans
+      match /meals/{mealId} {
+        allow get, list: if isFamilyMember(familyId);
+        allow create: if isSignedIn() && isValidId(familyId) && isValidId(mealId)
+          && isFamilyMember(familyId)
+          && isValidMealPlan(incoming())
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isSignedIn() && isValidId(familyId) && isValidId(mealId)
+          && isFamilyMember(familyId)
+          && isValidMealPlan(incoming())
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['date', 'slot', 'title', 'dietaryNote', 'cookName', 'updatedAt']);
+        allow delete: if isSignedIn() && isValidId(familyId) && isValidId(mealId)
+          && isFamilyMember(familyId);
+      }
+
+      // 7. Real-Time Grocery List
+      match /groceries/{itemId} {
+        allow get, list: if isFamilyMember(familyId);
+        allow create: if isSignedIn() && isValidId(familyId) && isValidId(itemId)
+          && isFamilyMember(familyId)
+          && isValidGroceryItem(incoming())
+          && incoming().addedBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isSignedIn() && isValidId(familyId) && isValidId(itemId)
+          && isFamilyMember(familyId)
+          && isValidGroceryItem(incoming())
+          && incoming().addedBy == existing().addedBy
+          && incoming().addedByName == existing().addedByName
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['checked', 'checkedByName', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'quantity', 'category', 'updatedAt'])
+          );
+        allow delete: if isSignedIn() && isValidId(familyId) && isValidId(itemId)
+          && isFamilyMember(familyId);
+      }
+
+      // 8. Family Tasks & Reminder Nudges
+      match /tasks/{taskId} {
+        allow get, list: if isFamilyMember(familyId);
+        allow create: if isSignedIn() && isValidId(familyId) && isValidId(taskId)
+          && isFamilyMember(familyId)
+          && isValidFamilyTask(incoming())
+          && incoming().createdBy == request.auth.uid
+          && incoming().nudgeCount == 0
+          && incoming().lastNudgeAt == request.time
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isSignedIn() && isValidId(familyId) && isValidId(taskId)
+          && isFamilyMember(familyId)
+          && isValidFamilyTask(incoming())
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdByName == existing().createdByName
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['lastNudgeAt', 'lastNudgeByName', 'nudgeCount', 'updatedAt']) &&
+              incoming().lastNudgeAt == request.time &&
+              incoming().nudgeCount == existing().nudgeCount + 1
+            ) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'assigneeId', 'assigneeName', 'dueText', 'priority', 'updatedAt'])
+          );
+        allow delete: if isSignedIn() && isValidId(familyId) && isValidId(taskId)
+          && isFamilyMember(familyId);
+      }
+
+      // 9. Family Group Chat
+      match /messages/{messageId} {
+        allow get, list: if isFamilyMember(familyId);
+        allow create: if isSignedIn() && isValidId(familyId) && isValidId(messageId)
+          && isFamilyMember(familyId)
+          && isValidChatMessage(incoming())
+          && incoming().senderId == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(familyId) && isValidId(messageId)
+          && isFamilyMember(familyId)
+          && existing().senderId == request.auth.uid;
+      }
+
+      // 10. Credit Cards Summary
+      match /cards/{cardId} {
+        allow get, list: if isFamilyMember(familyId);
+        allow create: if isSignedIn() && isValidId(familyId) && isValidId(cardId)
+          && isFamilyMember(familyId)
+          && isValidCreditCard(incoming())
+          && incoming().createdBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isSignedIn() && isValidId(familyId) && isValidId(cardId)
+          && isFamilyMember(familyId)
+          && isValidCreditCard(incoming())
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['useStatus', 'guidanceNote', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['currentBalance', 'dueAmount', 'dueDate', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'issuer', 'last4', 'creditLimit', 'currentBalance', 'dueAmount', 'dueDate', 'useStatus', 'guidanceNote', 'updatedAt'])
+          );
+        allow delete: if isSignedIn() && isValidId(familyId) && isValidId(cardId)
+          && isFamilyMember(familyId);
+      }
+
+      // 11. Shared Expenses Ledger
+      match /expenses/{expenseId} {
+        allow get, list: if isFamilyMember(familyId);
+        allow create: if isSignedIn() && isValidId(familyId) && isValidId(expenseId)
+          && isFamilyMember(familyId)
+          && isValidFamilyExpense(incoming())
+          && incoming().paidBy == request.auth.uid
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(familyId) && isValidId(expenseId)
+          && isFamilyMember(familyId)
+          && (existing().paidBy == request.auth.uid || isFamilyOwner(familyId));
+      }
+    }
+  }
+}
