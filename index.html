@@ -61,15 +61,25 @@ input,select,textarea{font-size:16px;-webkit-user-select:text;user-select:text;w
 <div id="view"><div class="auth"><div class="sk"></div></div></div>
 <button id="fab" hidden aria-label="Add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 <nav id="tabs" class="glass" hidden></nav>
+<input id="ics" type="file" accept=".ics,text/calendar" hidden>
 <div id="sheetbg"></div><div id="sheet" class="glass"></div><div id="toast" class="glass"></div>
 <script type="module">
 import cfg,{vapid} from "./firebase-config.js";
 import {getMessaging,getToken,isSupported} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,updateProfile,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,addDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,getDocs,orderBy,limit,arrayUnion,arrayRemove,deleteField,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,addDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,getDocs,orderBy,limit,arrayUnion,arrayRemove,deleteField,serverTimestamp,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 let lk="";
+function parseICS(t){const out=[];let rep=0;t=t.replace(/\r?\n[ \t]/g,"");
+ const dt=v=>{const m=v.match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d))?(Z)?/);if(!m)return null;if(!m[4])return{date:`${m[1]}-${m[2]}-${m[3]}`};
+  const d=m[6]?new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5])):new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]);return{date:d.toLocaleDateString("en-CA"),time:d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}};
+ for(const b of t.split("BEGIN:VEVENT").slice(1)){const g=k=>{const m=b.match(new RegExp("^"+k+"[;:][^\\r\\n]*","m"));return m?m[0].slice(m[0].indexOf(":")+1).replace(/\\n/gi," ").replace(/\\([,;\\])/g,"$1").trim():""};
+  const st=dt(g("DTSTART"));if(!st)continue;if(/^RRULE/m.test(b))rep++;
+  const title=g("SUMMARY")||"(No title)",id=(g("UID")||title+st.date).replace(/[^A-Za-z0-9]/g,"_").slice(0,120);
+  out.push({id,e:{title,date:st.date,time:st.time||"",place:g("LOCATION"),desc:g("DESCRIPTION").slice(0,500),src:"ics"}})}
+ out.rep=rep;return out}
+const mkCircle=async n=>{await mkCircle(d.n);return r};
 const app=initializeApp(cfg),auth=getAuth(app);
 // Offline cache + multi-tab sync: reads/writes queue locally and sync when back online
 const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
@@ -104,6 +114,7 @@ const err=e=>toast((e.code||e.message||"Error").replace("auth/","").replace(/-/g
 onAuthStateChanged(auth,u=>{S.user=u;S.unsubs.forEach(f=>f());S.unsubs=[];lk="";S.circles=[];S.d={};S.ready=false;
  if(!u){render();return}
  S.unsubs.push(onSnapshot(query(collection(db,"circles"),where("memberIds","array-contains",u.uid)),s=>{
+  if(s.empty){if(!s.metadata.fromCache&&!S.mk){S.mk=1;mkCircle("My Space").catch(err).finally(()=>S.mk=0)}return} // solo use: first login gets a personal space, join others anytime
   S.circles=s.docs.map(d=>({id:d.id,...d.data()}));S.ready=true;if(!S.circles.find(c=>c.id===S.cid))S.cid=S.circles[0]?.id;localStorage.cid=S.cid||"";listen();render()},err))});
 
 function listen(){const c=circle();if(!c||lk===c.id)return;lk=c.id;
@@ -174,7 +185,7 @@ function cal(){
  else if(S.calv==="week"){const s=new Date(d);s.setDate(d.getDate()-d.getDay());body=[...Array(7)].map((_,i)=>{const x=new Date(s);x.setDate(s.getDate()+i);const k=x.toLocaleDateString("en-CA");return`<div style="margin-top:10px"><div class="mut" style="${k===t?"color:var(--ac2);font-weight:700":""}">${fmtD(k)}</div>${ev.filter(e=>e.date===k).map(evRow).join("")||'<div class="mut">—</div>'}</div>`}).join("")}
  else{const cells=[...Array(first).fill("")].concat([...Array(n)].map((_,i)=>i+1));
   body=`<div class="cal">${"SMTWTFS".split("").map(x=>`<b>${x}</b>`).join("")}${cells.map(c=>{if(!c)return"<span></span>";const k=`${y}-${String(m+1).padStart(2,0)}-${String(c).padStart(2,0)}`;return`<button data-a="day" data-v="${k}" class="${k===t?"td":""} ${k===sel?"sel":""} ${has(k)?"ev":""}">${c}</button>`}).join("")}</div><h2>${fmtD(sel)}</h2>${ev.filter(e=>e.date===sel).map(evRow).join("")||empty("Nothing on this day")}`}
- return header(d.toLocaleDateString(undefined,{month:"long",year:"numeric"}),"Shared events & birthdays")+`<div class="seg">${["month","week","agenda"].map(v=>`<button class="pill ${S.calv===v?"on":""}" data-a="cv" data-v="${v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join("")}</div><div class="tile">${body}</div>`}
+ return header(d.toLocaleDateString(undefined,{month:"long",year:"numeric"}),"Shared events & birthdays")+`<div class="seg">${["month","week","agenda"].map(v=>`<button class="pill ${S.calv===v?"on":""}" data-a="cv" data-v="${v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join("")}<label class="pill" for="ics" style="margin-left:auto">Import</label></div><div class="tile">${body}</div>`}
 function lists(){return header("Lists","Shared, live, always in sync")+(D("lists").map(l=>{const i=l.items||[],a=i.filter(x=>x.d).length;return`<div class="tile" style="margin-bottom:10px" data-a="sub" data-v="list:${l.id}"><div class="row"><div class="sp"><div style="font-weight:600">${esc(l.title)}</div><div class="mut">${esc(l.cat||"")} · ${i.length-a} left</div></div><div style="font-weight:700;color:var(--ac2)">${i.length?Math.round(a/i.length*100):0}%</div></div><div class="bar" style="margin-top:10px"><i style="width:${i.length?a/i.length*100:0}%"></i></div></div>`}).join("")||empty("Create your first list with +"))}
 function listDetail(id){const l=D("lists").find(x=>x.id===id);if(!l)return back()+empty("List not found");const i=l.items||[];
  return back()+`<h1>${esc(l.title)}</h1><div class="bar" style="margin:12px 0 4px"><i style="width:${i.length?i.filter(x=>x.d).length/i.length*100:0}%"></i></div><form id="addi" data-id="${id}" class="row" style="margin-top:14px"><input name="t" placeholder="Add item" required style="margin:0"><button class="pill on">Add</button></form><div class="tile" style="margin-top:12px">${i.map((x,n)=>`<div class="item ${x.d?"done":""}"><button class="chk ${x.d?"on":""}" data-a="li" data-v="${id}:${n}">${ic("chk")}</button><div class="sp tx">${esc(x.t)}</div></div>`).join("")||empty("No items yet")}</div><button class="btn d" data-a="dl" data-v="${id}" style="margin-top:14px">Delete list</button>`}
@@ -251,6 +262,10 @@ document.addEventListener("submit",async e=>{e.preventDefault();const f=e.target
   if(type==="expense")x.paidBy=me();if(type==="task")x.done=false;if(type==="list")x.items=[];
   await addDoc(cref(COL[type]),x);closeSheet();log(`${nm(me())} added ${type==="birthday"?"a date":"a "+type}: ${d.title||d.name||d.text}`)}
  }catch(x){err(x)}render()});
+$("#ics").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f||!circle())return;
+ try{const ev=parseICS(await f.text());if(!ev.length)return toast("No events found in that file");const cid=circle().id;
+  for(let i=0;i<ev.length;i+=400){const b=writeBatch(db);ev.slice(i,i+400).forEach(x=>b.set(doc(db,"circles",cid,"events",x.id),{...x.e,by:me(),ts:serverTimestamp()}));await b.commit()}
+  toast(`Imported ${ev.length} events`+(ev.rep?` (${ev.rep} repeating: first date only)`:""));log(`${nm(me())} imported ${ev.length} calendar events`)}catch(x){err(x)}});
 ["gesturestart","gesturechange"].forEach(g=>document.addEventListener(g,e=>e.preventDefault()));
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 render();
