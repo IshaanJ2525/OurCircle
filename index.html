@@ -16,7 +16,7 @@ html,body{height:100%;overflow:hidden;width:100%;touch-action:manipulation;-webk
 body{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#app{position:fixed;inset:0;display:flex;flex-direction:column}#main{flex:1;min-height:0;position:relative}#view{position:absolute;inset:0;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 96px;-webkit-overflow-scrolling:touch}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}#app.fit{bottom:auto;height:var(--H)}#main{flex:1;min-height:0;position:relative}#view{position:absolute;inset:0;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 96px;-webkit-overflow-scrolling:touch}
 h1{font-size:28px;letter-spacing:-.02em;font-weight:700}h2{font-size:13px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.04em;margin:22px 4px 8px}
 .sub{color:var(--t2);font-size:15px}.mut{color:var(--t3);font-size:13px}.row{display:flex;align-items:center;gap:10px}.sp{flex:1;min-width:0}.tr{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bento{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bento>.w{grid-column:1/-1}
@@ -223,7 +223,7 @@ function subView(s){
  birthdays:()=>back()+`<h1>Birthdays</h1><div class="tile" style="margin-top:12px">${nextBdays().map(b=>`<div class="item"><div class="av">${esc(ini(b.name))}</div><div class="sp"><div style="font-weight:600">${esc(b.name)}</div><div class="mut">${fmtD(b.date)}</div></div><b style="color:var(--ac2)">${b.n===0?"Today 🎉":b.n+" days"}</b></div>`).join("")||empty("No dates yet")}</div>`,
  members:()=>{const c=circle();return back()+`<h1>Members</h1><div class="tile" style="margin-top:12px">${Object.entries(c.members||{}).map(([u,m])=>`<div class="item">${av(u)}<div class="sp"><div style="font-weight:600">${esc(m.name)}</div><div class="mut">${u===c.owner?"Owner":"Member"}</div></div></div>`).join("")}</div><div class="tile t2" style="margin-top:12px;text-align:center"><div class="mut">Invite code</div><div class="big" style="letter-spacing:.15em;margin:8px 0">${esc(c.code)}</div><button class="pill" data-a="cp">Copy</button></div><button class="btn d" data-a="lv" style="margin-top:14px">Leave Circle</button>${c.owner===me()?'<button class="btn d" data-a="rm">Delete Circle</button>':""}`},
  notifs:()=>back()+`<h1>Activity</h1><div class="tile" style="margin-top:12px">${D("activity").map(a=>`<div class="item">${av(a.uid,"s")}<div class="sp">${esc(a.text)}</div><span class="mut">${ago(a.ts)}</span></div>`).join("")||empty("Nothing yet")}</div>`,
- settings:()=>back()+`<h1>Settings</h1><h2>Appearance</h2><div class="seg">${["system","light","dark"].map(t=>`<button class="pill ${S.theme===t?"on":""}" data-a="th" data-v="${t}">${t}</button>`).join("")}</div><h2>Notifications</h2><button class="btn g" data-a="np">${window.Notification?.permission==="granted"?"Notifications on":"Enable notifications"}</button><h2>Account</h2><div class="tile"><div style="font-weight:600">${esc(S.user.displayName||"")}</div><div class="mut">${esc(S.user.email)}</div></div><button class="btn g" data-a="sw" style="margin-top:10px">Switch / join Circle</button><button class="btn d" data-a="so">Sign out</button><div class="empty">OurCircle · One space. Everyone connected.</div><div class="mut" style="text-align:center;padding:0 0 8px">${diag()}</div>`};
+ settings:()=>back()+`<h1>Settings</h1><h2>Appearance</h2><div class="seg">${["system","light","dark"].map(t=>`<button class="pill ${S.theme===t?"on":""}" data-a="th" data-v="${t}">${t}</button>`).join("")}</div><h2>Notifications</h2><button class="btn g" data-a="np">${window.Notification?.permission==="granted"?"Notifications on":"Enable notifications"}</button>${standalone?'<h2>Display</h2><button class="btn g" data-a="fit">Fill full screen (test)</button>':""}<h2>Account</h2><div class="tile"><div style="font-weight:600">${esc(S.user.displayName||"")}</div><div class="mut">${esc(S.user.email)}</div></div><button class="btn g" data-a="sw" style="margin-top:10px">Switch / join Circle</button><button class="btn d" data-a="so">Sign out</button><div class="empty">OurCircle · One space. Everyone connected.</div><div class="mut" style="text-align:center;padding:0 0 8px">${diag()}</div>`};
  return(V[s]||more)()}
 /* ---------- auth + onboarding ---------- */
 const thm=()=>`<div class="row" style="gap:4px">${[["system","Auto"],["light","Light"],["dark","Dark"]].map(([t,l])=>`<button class="pill sm ${S.theme===t?"on":""}" data-a="th" data-v="${t}">${l}</button>`).join("")}</div>`;
@@ -254,6 +254,9 @@ document.addEventListener("click",async e=>{
  else if(a==="am")S.auth=v;
  else if(a==="g")return googleIn();
  else if(a==="so"){S.sub=null;S.tab="home";lk="";return signOut(auth)}
+ else if(a==="fit"){fit(true);sheet('<h1 style="font-size:22px">Is the nav bar at the very bottom now?</h1><div class="sub" style="margin:8px 0 16px">Undoing automatically in 8 seconds.</div><button class="btn" data-a="keepfit">Yes, keep it</button><button class="btn l" data-a="nofit">No, undo</button>');fitT=setTimeout(()=>{fit(false);localStorage.fit="";closeSheet()},8000);return}
+ else if(a==="keepfit"){clearTimeout(fitT);localStorage.fit="1";closeSheet()}
+ else if(a==="nofit"){clearTimeout(fitT);fit(false);localStorage.fit="";closeSheet()}
  else if(a==="th"){S.theme=localStorage.theme=v;theme()}
  else if(a==="np"){await enablePush()}
  else if(a==="cp"){navigator.clipboard?.writeText(circle().code);toast("Code copied")}
@@ -283,6 +286,8 @@ $("#ics").addEventListener("change",async e=>{const f=e.target.files[0];e.target
   for(let i=0;i<ev.length;i+=400){const b=writeBatch(db);ev.slice(i,i+400).forEach(x=>b.set(doc(db,"circles",cid,"events",x.id),{...x.e,by:me(),ts:serverTimestamp()}));await b.commit()}
   toast(`Imported ${ev.length} events`+(ev.rep?` (${ev.rep} repeating: first date only)`:""));log(`${nm(me())} imported ${ev.length} calendar events`)}catch(x){err(x)}});
 ["gesturestart","gesturechange"].forEach(g=>document.addEventListener(g,e=>e.preventDefault()));
+let fitT;function fit(on){const a=$("#app");a.classList.toggle("fit",on);a.style.setProperty("--H",Math.max(screen.height,screen.width)+"px")}
+if(localStorage.fit==="1")fit(true);
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 render();
 </script></body></html>
