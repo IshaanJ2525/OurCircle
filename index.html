@@ -68,7 +68,7 @@ import cfg,{vapid} from "./firebase-config.js";
 import {getMessaging,getToken,isSupported} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,setPersistence,browserLocalPersistence,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,updateProfile,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,addDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,getDocs,orderBy,limit,arrayUnion,arrayRemove,deleteField,serverTimestamp,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,addDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,getDocs,orderBy,limit,arrayUnion,arrayRemove,deleteField,serverTimestamp,writeBatch,getDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 let lk="";
 function parseICS(t){const out=[];let rep=0;t=t.replace(/\r?\n[ \t]/g,"");
@@ -79,6 +79,10 @@ function parseICS(t){const out=[];let rep=0;t=t.replace(/\r?\n[ \t]/g,"");
   const title=g("SUMMARY")||"(No title)",id=(g("UID")||title+st.date).replace(/[^A-Za-z0-9]/g,"_").slice(0,120);
   out.push({id,e:{title,date:st.date,time:st.time||"",place:g("LOCATION"),desc:g("DESCRIPTION").slice(0,500),src:"ics"}})}
  out.rep=rep;return out}
+async function solo(){const u=S.user,nm0=u.displayName||u.email.split("@")[0],ref=doc(db,"circles","me_"+u.uid);
+ if((await getDoc(ref)).exists())await updateDoc(ref,{memberIds:arrayUnion(u.uid),["members."+u.uid]:{name:nm0}});
+ else await setDoc(ref,{name:"My Space",owner:u.uid,code:Math.random().toString(36).slice(2,8).toUpperCase(),memberIds:[u.uid],members:{[u.uid]:{name:nm0}}});
+ S.cid=localStorage.cid=ref.id}
 const mkCircle=async n=>{const u=S.user,r=await addDoc(collection(db,"circles"),{name:n,owner:u.uid,code:Math.random().toString(36).slice(2,8).toUpperCase(),memberIds:[u.uid],members:{[u.uid]:{name:u.displayName||u.email.split("@")[0]}}});S.cid=localStorage.cid=r.id;return r};
 const app=initializeApp(cfg),auth=getAuth(app);
 // Offline cache + multi-tab sync: reads/writes queue locally and sync when back online
@@ -112,17 +116,15 @@ const log=text=>addDoc(cref("activity"),{text,uid:me(),ts:serverTimestamp()});
 const err=e=>toast((e.code||e.message||"Error").replace("auth/","").replace(/-/g," "));
 const standalone=navigator.standalone||matchMedia("(display-mode:standalone)").matches;
 // iOS home-screen apps can't use popups, and redirect only works when the app is served from the authDomain
-const googleIn=()=>{const p=new GoogleAuthProvider();
- if(!standalone)return signInWithPopup(auth,p).catch(err);
- if(location.hostname!==cfg.authDomain)return toast("Google sign-in needs the Firebase-hosted app. Use email for now.");
- return signInWithRedirect(auth,p).catch(err)};
+const googleIn=()=>{const p=new GoogleAuthProvider(); // popup is what worked in your home-screen app; redirect only as a fallback
+ return signInWithPopup(auth,p).catch(e=>/popup-blocked|not-supported/.test(e.code)&&location.hostname===cfg.authDomain?signInWithRedirect(auth,p):err(e))};
 getRedirectResult(auth).catch(err);
 
 /* ---------- data ---------- */
-onAuthStateChanged(auth,u=>{S.user=u;S.unsubs.forEach(f=>f());S.unsubs=[];lk="";S.circles=[];S.d={};S.ready=false;
+onAuthStateChanged(auth,u=>{S.user=u;S.unsubs.forEach(f=>f());S.unsubs=[];lk="";S.fail=0;S.circles=[];S.d={};S.ready=false;
  if(!u){render();return}
  S.unsubs.push(onSnapshot(query(collection(db,"circles"),where("memberIds","array-contains",u.uid)),s=>{
-  if(s.empty){if(!s.metadata.fromCache&&!S.mk){S.mk=1;mkCircle("My Space").catch(err).finally(()=>S.mk=0)}return} // solo use: first login gets a personal space, join others anytime
+  if(s.empty){if(!S.mk&&!S.fail){S.mk=1;solo().catch(e=>{S.fail=1;err(e);S.ready=true;render()}).finally(()=>S.mk=0)}return} // on failure fall back to the create/join screen // solo use: first login gets a personal space, join others anytime
   S.circles=s.docs.map(d=>({id:d.id,...d.data()}));S.ready=true;if(!S.circles.find(c=>c.id===S.cid))S.cid=S.circles[0]?.id;localStorage.cid=S.cid||"";listen();render()},err))});
 
 function listen(){const c=circle();if(!c||lk===c.id)return;lk=c.id;
