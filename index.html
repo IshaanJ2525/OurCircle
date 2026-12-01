@@ -10,6 +10,7 @@
 <style>
 :root{--bg:#F6F8F7;--s1:#fff;--s2:#E5EFED;--s3:#EDF2F0;--ac:#13A99E;--ac2:#087F78;--on:#fff;--tx:#182725;--t2:#697976;--t3:#98A5A2;--ln:rgba(24,39,37,.08);--bad:#D64545;--r:22px;--glass:rgba(255,255,255,.62);--gl:rgba(255,255,255,.7)}
 :root[data-t=dark]{--bg:#0D1413;--s1:#16211F;--s2:#1D2C2A;--s3:#121B1A;--ac:#2CC4B8;--ac2:#5ADBD0;--on:#06201D;--tx:#E8F1EF;--t2:#9AAFAB;--t3:#6B7E7A;--ln:rgba(255,255,255,.08);--glass:rgba(24,36,34,.6);--gl:rgba(255,255,255,.12)}
+[hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0}
 html,body{height:100%;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
 body{padding:env(safe-area-inset-top) 0 0}
@@ -28,7 +29,7 @@ h1{font-size:28px;letter-spacing:-.02em;font-weight:700}h2{font-size:13px;font-w
 .chk.on{background:var(--ac);border-color:var(--ac)}.chk.on svg{opacity:1;transform:none}.done .tx{text-decoration:line-through;color:var(--t3)}
 .av{width:32px;height:32px;border-radius:50%;background:var(--s2);color:var(--ac2);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}.av.s{width:26px;height:26px;font-size:11px}
 .bar{height:6px;border-radius:3px;background:var(--s2);overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);border-radius:3px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
-.btn{border:0;background:var(--ac);color:var(--on);font-weight:600;border-radius:16px;padding:14px 18px;width:100%;transition:transform .1s}.btn:active,.tile[data-a]:active,.pill:active{transform:scale(.97)}.btn.g{background:var(--s2);color:var(--tx)}.btn.d{background:none;color:var(--bad)}
+.btn{border:0;background:var(--ac);color:var(--on);font-weight:600;border-radius:16px;padding:14px 18px;width:100%;transition:transform .1s}.btn:active,.tile[data-a]:active,.pill:active{transform:scale(.97)}.btn.g{background:var(--s2);color:var(--tx)}.btn.d{background:none;color:var(--bad)}.btn.l{background:none;color:var(--ac2)}
 .pill{border:0;background:var(--s2);border-radius:99px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--t2)}.pill.on{background:var(--ac);color:var(--on)}
 input,select,textarea{width:100%;background:var(--s3);border:1px solid var(--ln);border-radius:14px;padding:13px 14px;outline:0;margin-bottom:10px}input:focus{border-color:var(--ac)}
 .seg{display:flex;gap:6px;margin:12px 0}
@@ -200,8 +201,8 @@ function subView(s){
 /* ---------- auth + onboarding ---------- */
 function authView(){$("#tabs").hidden=$("#fab").hidden=true;const m=S.auth;
  $("#view").innerHTML=`<div class="auth"><div class="logo"><i></i></div><h1>${m==="welcome"?"OurCircle":m==="up"?"Create account":m==="in"?"Welcome back":"Reset password"}</h1><div class="sub" style="margin:6px 0 24px">${m==="welcome"?"One space. Everyone connected.":m==="forgot"?"We’ll email you a reset link.":""}</div>
- ${m==="welcome"?`<button class="btn" data-a="g">Continue with Google</button><button class="btn g" data-a="am" data-v="in" style="margin-top:10px">Sign in with email</button><button class="btn d" data-a="am" data-v="up">Create account</button>`:
- `<form id="af">${m==="up"?'<input name="n" placeholder="Your name" required autocomplete="name">':""}<input name="e" type="email" placeholder="Email" required autocomplete="email">${m!=="forgot"?'<input name="p" type="password" placeholder="Password" minlength="6" required autocomplete="current-password">':""}<button class="btn">${m==="up"?"Create account":m==="in"?"Sign in":"Send link"}</button></form>${m==="in"?'<button class="btn d" data-a="am" data-v="forgot">Forgot password?</button>':""}<button class="btn d" data-a="am" data-v="welcome" style="color:var(--t2)">Back</button>`}</div>`}
+ ${m==="welcome"?`<button class="btn" data-a="g">Continue with Google</button><button class="btn g" data-a="am" data-v="in" style="margin-top:10px">Sign in with email</button><button class="btn l" data-a="am" data-v="up">Create account</button>`:
+ `<form id="af">${m==="up"?'<input name="n" placeholder="Your name" required autocomplete="name">':""}<input name="e" type="email" placeholder="Email" required autocomplete="email">${m!=="forgot"?'<input name="p" type="password" placeholder="Password" minlength="6" required autocomplete="current-password">':""}<button class="btn">${m==="up"?"Create account":m==="in"?"Sign in":"Send link"}</button></form>${m==="in"?'<button class="btn l" data-a="am" data-v="forgot">Forgot password?</button>':""}<button class="btn l" data-a="am" data-v="welcome" style="color:var(--t2)">Back</button>`}</div>`}
 function onboard(){$("#tabs").hidden=$("#fab").hidden=true;$("#view").innerHTML=`<div class="auth"><h1>Your Circle</h1><div class="sub" style="margin:6px 0 20px">Create a private space, or join with an invite code.</div><form id="cc"><input name="n" placeholder="Circle name (e.g. Family)" required><button class="btn">Create Circle</button></form><h2 style="text-align:center">or</h2><form id="jc"><input name="c" placeholder="Invite code" required style="text-transform:uppercase"><button class="btn g">Join</button></form><button class="btn d" data-a="so">Sign out</button></div>`}
 /* ---------- sheets ---------- */
 function sheet(h){const s=$("#sheet");s.innerHTML='<div class="grab"></div>'+h;s.classList.add("on");$("#sheetbg").classList.add("on")}
