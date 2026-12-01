@@ -79,14 +79,7 @@ function parseICS(t){const out=[];let rep=0;t=t.replace(/\r?\n[ \t]/g,"");
   const title=g("SUMMARY")||"(No title)",id=(g("UID")||title+st.date).replace(/[^A-Za-z0-9]/g,"_").slice(0,120);
   out.push({id,e:{title,date:st.date,time:st.time||"",place:g("LOCATION"),desc:g("DESCRIPTION").slice(0,500),src:"ics"}})}
  out.rep=rep;return out}
-const standalone=navigator.standalone||matchMedia("(display-mode:standalone)").matches;
-// iOS home-screen apps can't use popups, and redirect only works when the app is served from the authDomain
-const googleIn=()=>{const p=new GoogleAuthProvider();
- if(!standalone)return signInWithPopup(auth,p).catch(err);
- if(location.hostname!==cfg.authDomain)return toast("Google sign-in needs the Firebase-hosted app. Use email for now.");
- return signInWithRedirect(auth,p).catch(err)};
-getRedirectResult(auth).catch(err);
-const mkCircle=async n=>{await mkCircle(d.n);return r};
+const mkCircle=async n=>{const u=S.user,r=await addDoc(collection(db,"circles"),{name:n,owner:u.uid,code:Math.random().toString(36).slice(2,8).toUpperCase(),memberIds:[u.uid],members:{[u.uid]:{name:u.displayName||u.email.split("@")[0]}}});S.cid=localStorage.cid=r.id;return r};
 const app=initializeApp(cfg),auth=getAuth(app);
 // Offline cache + multi-tab sync: reads/writes queue locally and sync when back online
 setPersistence(auth,browserLocalPersistence).catch(()=>{}); // stay signed in until Sign out
@@ -117,6 +110,13 @@ matchMedia("(prefers-color-scheme:dark)").addEventListener("change",theme);theme
 const cref=(k)=>collection(db,"circles",circle().id,k);
 const log=text=>addDoc(cref("activity"),{text,uid:me(),ts:serverTimestamp()});
 const err=e=>toast((e.code||e.message||"Error").replace("auth/","").replace(/-/g," "));
+const standalone=navigator.standalone||matchMedia("(display-mode:standalone)").matches;
+// iOS home-screen apps can't use popups, and redirect only works when the app is served from the authDomain
+const googleIn=()=>{const p=new GoogleAuthProvider();
+ if(!standalone)return signInWithPopup(auth,p).catch(err);
+ if(location.hostname!==cfg.authDomain)return toast("Google sign-in needs the Firebase-hosted app. Use email for now.");
+ return signInWithRedirect(auth,p).catch(err)};
+getRedirectResult(auth).catch(err);
 
 /* ---------- data ---------- */
 onAuthStateChanged(auth,u=>{S.user=u;S.unsubs.forEach(f=>f());S.unsubs=[];lk="";S.circles=[];S.d={};S.ready=false;
@@ -261,7 +261,7 @@ document.addEventListener("submit",async e=>{e.preventDefault();const f=e.target
  try{
  if(f.id==="af"){const m=S.auth;if(m==="forgot"){await sendPasswordResetEmail(auth,d.e);toast("Check your inbox");S.auth="in";return authView()}
   if(m==="up"){const c=await createUserWithEmailAndPassword(auth,d.e,d.p);await updateProfile(c.user,{displayName:d.n})}else await signInWithEmailAndPassword(auth,d.e,d.p)}
- else if(f.id==="cc"){const u=S.user,r=await addDoc(collection(db,"circles"),{name:d.n,owner:u.uid,code:Math.random().toString(36).slice(2,8).toUpperCase(),memberIds:[u.uid],members:{[u.uid]:{name:u.displayName||u.email.split("@")[0]}}});S.cid=localStorage.cid=r.id;closeSheet()}
+ else if(f.id==="cc"){await mkCircle(d.n);closeSheet()}
  else if(f.id==="jc"){const s=await getDocs(query(collection(db,"circles"),where("code","==",d.c.trim().toUpperCase())));if(s.empty)return toast("Code not found");const u=S.user;
   await updateDoc(s.docs[0].ref,{memberIds:arrayUnion(u.uid),["members."+u.uid]:{name:u.displayName||u.email.split("@")[0]}});S.cid=localStorage.cid=s.docs[0].id;lk="";closeSheet()}
  else if(f.id==="comp"){if(!d.t.trim())return;f.reset();await addDoc(cref("messages"),{text:d.t.trim(),uid:me(),ts:serverTimestamp()});return}
