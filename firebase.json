@@ -1,1 +1,1 @@
-{"firestore":{"rules":"firestore.rules"},"functions":[{"source":"functions"}]}
+{"hosting":{"public":".","ignore":["firebase.json","**/.*","functions/**","firestore.rules","*.md"],"headers":[{"source":"sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]}]},"firestore":{"rules":"firestore.rules"},"functions":[{"source":"functions"}]}
