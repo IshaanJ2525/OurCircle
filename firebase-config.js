@@ -7,3 +7,5 @@ export default {
   messagingSenderId: "1097190572179",
   appId: "1:1097190572179:web:ece05fdfd7ee738c81cd66"
 };
+// URL of your deployed push-sender (see worker/README.md). Leave empty to skip closed-app notifications.
+export const pushUrl = "";
