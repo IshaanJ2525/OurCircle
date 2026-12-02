@@ -57,6 +57,14 @@ input:focus{border-color:var(--ac)}
 .bars{display:flex;align-items:flex-end;gap:6px;height:64px}.bars i{flex:1;background:var(--s2);border-radius:6px;min-height:4px;transition:height .6s}.bars i.hi{background:var(--ac)}
 .ring{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;background:conic-gradient(var(--ac) calc(var(--p)*1%),var(--s2) 0)}.ring span{background:var(--s1);width:66px;height:66px;border-radius:50%;display:grid;place-items:center}
 .top{display:flex;align-items:center;gap:8px;margin:4px 0 14px}.top .pill{max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}.top button.ic{border:0;background:var(--s2);width:38px;height:38px;border-radius:50%;display:grid;place-items:center}
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+#ddbg,#mbg{position:fixed;inset:0;z-index:12;display:none}#ddbg.on,#mbg.on{display:block}#mbg{background:rgba(0,0,0,.4);z-index:14}
+#dd{background:color-mix(in srgb,var(--s1) 94%,transparent);position:fixed;z-index:13;display:none;min-width:240px;max-width:calc(100% - 24px);border-radius:18px;padding:6px}#dd.on{display:block}
+.mi{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;text-align:left;padding:12px 14px;border-radius:12px;font-weight:600}.mi:active{background:var(--s2)}.mi span{color:var(--ac2)}#dd hr,.sep{border:0;border-top:1px solid var(--ln);margin:6px 8px}.sep{margin:18px 0}
+#modal{position:fixed;z-index:15;left:50%;top:50%;width:min(88%,380px);transform:translate(-50%,-46%) scale(.96);opacity:0;pointer-events:none;border-radius:26px;padding:22px;transition:.25s;background:var(--s1);box-shadow:0 20px 60px rgba(0,0,0,.3)}#modal.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+.mx{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:0;background:var(--s2);font-size:16px}
+.smart{padding:14px}.smart.on{outline:2px solid var(--ac)}
+.nb{width:100%;min-height:55vh;border:0;background:transparent;font-size:17px;line-height:1.55;resize:none;outline:0;padding:0;margin:0;height:auto;display:block;-webkit-user-select:text}
 .sk{height:90px;border-radius:var(--r);background:linear-gradient(90deg,var(--s2),var(--s3),var(--s2));background-size:200%;animation:sk 1.2s infinite;margin-bottom:10px}@keyframes sk{to{background-position:-200%}}
 @media(min-width:760px){#view{padding-left:calc(50% - 360px);padding-right:calc(50% - 360px)}.bento{grid-template-columns:repeat(4,1fr)}.bento>.h{grid-column:span 2}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -67,8 +75,9 @@ input:focus{border-color:var(--ac)}
 <nav id="tabs" class="glass" hidden></nav></div>
 <input id="ics" type="file" accept=".ics,text/calendar" hidden>
 <div id="sheetbg"></div><div id="sheet" class="glass"></div><div id="toast" class="glass"></div>
+<div id="ddbg"></div><div id="dd" class="glass"></div><div id="mbg"></div><div id="modal"></div>
 <script type="module">
-import cfg,{vapid} from "./firebase-config.js";
+import cfg,{vapid,pushUrl} from "./firebase-config.js";
 import {getMessaging,getToken,isSupported} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,setPersistence,browserLocalPersistence,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,updateProfile,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -92,16 +101,15 @@ function diag(){const d=document.createElement("div");d.style.cssText="position:
 const mkCircle=async n=>{const u=S.user,r=await addDoc(collection(db,"circles"),{name:n,owner:u.uid,code:Math.random().toString(36).slice(2,8).toUpperCase(),memberIds:[u.uid],members:{[u.uid]:{name:u.displayName||u.email.split("@")[0]}}});S.cid=localStorage.cid=r.id;return r};
 const app=initializeApp(cfg),auth=getAuth(app);
 // Offline cache + multi-tab sync: reads/writes queue locally and sync when back online
-setPersistence(auth,browserLocalPersistence).catch(()=>{}); // stay signed in until Sign out
 const db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const IC={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>',list:'<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',chat:'<path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/>',more:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',back:'<path d="M15 5l-7 7 7 7"/>',chk:'<path d="M5 12l5 5 9-10"/>',send:'<path d="M12 19V5M5 12l7-7 7 7"/>',plus:'<path d="M12 5v14M5 12h14"/>'};
+const IC={home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>',notes:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',chat:'<path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/>',more:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',back:'<path d="M15 5l-7 7 7 7"/>',chk:'<path d="M5 12l5 5 9-10"/>',send:'<path d="M12 19V5M5 12l7-7 7 7"/>',plus:'<path d="M12 5v14M5 12h14"/>'};
 const ic=n=>`<svg viewBox="0 0 24 24">${IC[n]}</svg>`;
-const TABS=[["home","Home"],["cal","Calendar"],["list","Lists"],["chat","Chat"],["more","More"]];
-const COL={event:"events",task:"tasks",list:"lists",expense:"expenses",meal:"meals",birthday:"birthdays"};
+const TABS=[["home","Home"],["cal","Calendar"],["notes","Notes"],["chat","Chat"],["more","More"]];
+const COL={event:"events",task:"tasks",note:"notes",payment:"payments",expense:"expenses",meal:"meals",birthday:"birthdays"};
 const FORMS={event:["New event",[["title","Title"],["date","Date","date"],["time","Time","time"],["place","Location"]]],
- task:["New task",[["title","Task"],["due","Due","date"],["assignee","Assign to","member"],["pri","Priority","select:Normal,High,Low"]]],
- list:["New list",[["title","List name"],["cat","Category","select:Grocery,Shopping,Packing,Travel,Other"]]],
+ task:["New reminder",[["title","Title"],["notes","Notes"],["due","Date","date"],["time","Time","time"],["assignee","Assign to","member"],["flag","Flag","select:No,Yes"],["pri","Priority","select:None,Low,Medium,High"]]],
+ payment:["Add payment",[["title","What is it for"],["amount","Amount","number"],["due","Due date","date"],["repeat","Repeats","select:None,Monthly,Yearly"]]],
  expense:["New expense",[["title","What for"],["amount","Amount","number"],["cat","Category","select:Food,Home,Travel,Fun,Bills,Other"],["date","Date","date"]]],
  meal:["Plan a meal",[["date","Date","date"],["slot","Meal","select:Breakfast,Lunch,Dinner,Snack"],["text","What's on the menu"]]],
  birthday:["Birthday / date",[["name","Name or occasion"],["date","Date","date"]]]};
@@ -110,7 +118,7 @@ const today=()=>new Date().toLocaleDateString("en-CA");
 const circle=()=>S.circles.find(c=>c.id===S.cid)||S.circles[0];
 const me=()=>S.user?.uid, nm=u=>circle()?.members?.[u]?.name||"Someone",ini=n=>(n||"?").trim()[0].toUpperCase();
 const av=(u,s="")=>`<div class="av ${s}">${esc(ini(nm(u)))}</div>`;
-const D=k=>(S.A[circle()?.id]||{})[k]||[];
+const D=k=>((S.A[circle()?.id]||{})[k]||[]).map(x=>({...x,_c:circle().id,_n:circle().name}));
 const ALL=k=>S.circles.flatMap(c=>((S.A[c.id]||{})[k]||[]).map(x=>({...x,_c:c.id,_n:c.name})));
 const spName=cid=>S.circles.find(c=>c.id===cid)?.name||"",nmc=(cid,u)=>S.circles.find(c=>c.id===cid)?.members?.[u]?.name||"Someone";
 const avc=(cid,u,s="")=>`<div class="av ${s}">${esc(ini(nmc(cid,u)))}</div>`,chip=n=>`<span class="chip">${esc(n)}</span>`;
@@ -122,7 +130,7 @@ function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");setT
 function theme(){const t=S.theme==="system"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):S.theme;document.documentElement.dataset.t=t;document.querySelector('meta[name=theme-color]').content=t=="dark"?"#0D1413":"#F6F8F7"}
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change",theme);theme();
 const cref=(k)=>collection(db,"circles",circle().id,k);
-const log=(text,cid)=>addDoc(collection(db,"circles",cid||circle().id,"activity"),{text,uid:me(),ts:serverTimestamp()});
+const log=(text,cid)=>{cid=cid||circle().id;ping(cid,spName(cid),text);return addDoc(collection(db,"circles",cid,"activity"),{text,uid:me(),ts:serverTimestamp()})};
 const err=e=>toast((e.code||e.message||"Error").replace("auth/","").replace(/-/g," "));
 const standalone=navigator.standalone||matchMedia("(display-mode:standalone)").matches;
 // iOS home-screen apps can't use popups, and redirect only works when the app is served from the authDomain
@@ -131,7 +139,7 @@ const googleIn=()=>{const p=new GoogleAuthProvider(); // popup is what worked in
 getRedirectResult(auth).catch(err);
 
 /* ---------- data ---------- */
-onAuthStateChanged(auth,u=>{S.user=u;S.unsubs.forEach(f=>f());S.unsubs=[];lk="";S.fail=0;S.circles=[];S.d={};Object.values(S.subs).flat().forEach(f=>f());S.subs={};S.A={};S.ready=false;
+onAuthStateChanged(auth,u=>{S.authReady=true;S.user=u;S.unsubs.forEach(f=>f());S.unsubs=[];lk="";S.fail=0;S.circles=[];S.d={};Object.values(S.subs).flat().forEach(f=>f());S.subs={};S.A={};S.ready=false;
  if(!u){render();return}
  S.unsubs.push(onSnapshot(query(collection(db,"circles"),where("memberIds","array-contains",u.uid)),s=>{
   if(s.empty){if(!S.mk&&!S.fail){S.mk=1;solo().catch(e=>{S.fail=1;err(e);S.ready=true;render()}).finally(()=>S.mk=0)}return} // on failure fall back to the create/join screen // solo use: first login gets a personal space, join others anytime
@@ -147,46 +155,53 @@ function listen(){
     if(k==="messages")s.docChanges().forEach(ch=>{const m=ch.doc.data();if(ch.type==="added"&&!s.metadata.fromCache&&m.uid!==me()&&m.ts&&Date.now()-m.ts.toMillis()<2e4&&(document.hidden||S.tab!=="chat"||c.id!==circle().id))notify(nmc(c.id,m.uid)+" · "+c.name,m.text)});
     rq()},()=>{}))}}}
 async function notify(t,b){if(window.Notification?.permission!=="granted")return;const r=await navigator.serviceWorker?.ready;r?.showNotification(t,{body:b,icon:"icon-192.png",tag:"chat"})}
-async function enablePush(){
+async function enablePush(){try{
  if(!(await isSupported())||!window.Notification)return toast("Open from Home Screen (iOS 16.4+)");
  if(await Notification.requestPermission()!=="granted")return toast("Permission denied");
  const reg=await navigator.serviceWorker.ready;
  const tok=await getToken(getMessaging(app),{vapidKey:vapid,serviceWorkerRegistration:reg});
- await setDoc(doc(db,"fcmTokens",tok),{uid:me(),ts:serverTimestamp()});toast("Notifications on")}
+ await setDoc(doc(db,"fcmTokens",tok),{uid:me(),ts:serverTimestamp()});toast(pushUrl?"Notifications on":"Notifications on (sender not set up yet)")}catch(e){toast((e.code||e.message||"Error").replace("messaging/",""))}}
+const ping=async(cid,title,body)=>{if(!pushUrl||!auth.currentUser)return;try{await fetch(pushUrl,{method:"POST",headers:{authorization:"Bearer "+await auth.currentUser.getIdToken(),"content-type":"application/json"},body:JSON.stringify({cid,title,body})})}catch{}};
 const unread=()=>ALL("messages").some(m=>m.uid!==me()&&m.ts&&m.ts.toMillis()>S.seen);
 
 /* ---------- render ---------- */
 function render(){
+ if(!S.authReady)return; // wait for the saved login so the sign-in screen never flashes
  if(!S.user)return authView();
  if(!S.ready)return $("#view").innerHTML='<div class="sk"></div><div class="sk"></div>';
  if(!circle())return onboard();
  if(S.tab==="chat"&&$("#msgs")){msgs();return}
+ if(S.sub?.startsWith("note:")&&$("#nb"))return; // never re-render under the cursor
  $("#view").classList.remove("au");$("#tabs").hidden=false;$("#tabs").innerHTML=TABS.map(([k,l])=>`<button data-a="tab" data-v="${k}" class="${S.tab===k&&!S.sub?"on":""}" aria-label="${l}">${ic(k)}${l}${k==="chat"&&unread()&&S.tab!=="chat"?'<i class="dot"></i>':""}</button>`).join("");
  const v=$("#view"),y=v.scrollTop;
- $("#fab").hidden=S.tab==="chat"||!!S.sub&&!["tasks","expenses","meals","birthdays"].includes(S.sub);
+ $("#fab").hidden=S.tab==="chat"||!!S.sub&&!["tasks","expenses","meals","birthdays","payments"].includes(S.sub);
  const sub=S.sub;
- v.innerHTML=(sub?subView(sub):{home,cal,list:lists,chat,more}[S.tab]());$("#dock").innerHTML=S.tab==="chat"&&!sub?comp():"";
+ v.innerHTML=(sub?subView(sub):{home,cal,notes:notesView,chat,more}[S.tab]());$("#dock").innerHTML=S.tab==="chat"&&!sub?comp():"";
  v.scrollTop=S.keep?y:v.scrollTop;S.keep=0;if(S.tab==="chat")msgs(true)}
 const empty=t=>`<div class="empty">${t}</div>`;
-const taskRow=t=>`<div class="item ${t.done?"done":""}"><button class="chk ${t.done?"on":""}" data-a="tt" data-v="${t._c}:${t.id}" aria-label="Complete">${ic("chk")}</button><div class="sp"><div class="tx tr">${esc(t.title)}</div><div class="mut">${t.due?fmtD(t.due):"No date"}${t.assignee?" · "+esc(nmc(t._c,t.assignee)):""}${t.pri==="High"?" · High":""}</div></div>${chip(spName(t._c))}</div>`;
+const taskRow=t=>{const od=!t.done&&t.due&&(t.due<today()||(t.due===today()&&t.time&&t.time<new Date().toTimeString().slice(0,5))),pr={High:"!!! ",Medium:"!! ",Low:"! "}[t.pri]||"";
+ return`<div class="item ${t.done?"done":""}"><button class="chk ${t.done?"on":""}" data-a="tt" data-v="${t._c}:${t.id}" aria-label="Complete">${ic("chk")}</button><div class="sp" data-a="rem" data-v="${t._c}:${t.id}"><div class="tx tr"><b style="color:var(--ac2)">${pr}</b>${esc(t.title)}</div>${t.notes?`<div class="mut tr">${esc(t.notes)}</div>`:""}<div class="mut" style="${od?"color:var(--bad)":""}">${t.due?fmtD(t.due)+(t.time?" · "+t.time:""):"No date"}${t.assignee?" · "+esc(nmc(t._c,t.assignee)):""}${t.flag==="Yes"?" · 🚩":""}</div></div>${chip(spName(t._c))}</div>`};
 const evRow=e=>`<div class="item"><div class="sp"><div class="tr" style="font-weight:600">${esc(e.title)}</div><div class="mut">${fmtD(e.date)}${e.time?" · "+e.time:""}${e.place?" · "+esc(e.place):""}</div></div>${avc(e._c,e.by,"s")}</div>`;
-function header(t,s){const c=circle(),h=new Date().getHours();return`<div class="row" style="justify-content:space-between;margin:0 0 8px"><button class="pill" data-a="sw" style="max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.name)} ⌄</button><div class="av" data-a="tab" data-v="more">${esc(ini(S.user.displayName||S.user.email))}</div></div><div style="margin-bottom:12px"><h1 style="font-size:26px">${t||(h<12?"Good morning":h<18?"Good afternoon":"Good evening")}</h1><div class="sub">${s??"Here’s what’s happening in your Circle."}</div></div>`}
+function header(t,s){const c=circle(),h=new Date().getHours();return`<div class="row" style="justify-content:space-between;margin:0 0 8px"><button class="pill" data-a="dd" style="max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.name)} ⌄</button><div class="av" data-a="tab" data-v="more">${esc(ini(S.user.displayName||S.user.email))}</div></div><div style="margin-bottom:12px"><h1 style="font-size:26px">${t||(h<12?"Good morning":h<18?"Good afternoon":"Good evening")}</h1><div class="sub">${s??"Here’s what’s happening in your Circle."}</div></div>`}
 function home(){
- const t=today(),sum=a=>a.reduce((n,x)=>n+ +x.amount,0);
+ const t=today(),sum=a=>a.reduce((n,x)=>n+ +x.amount,0),in30=new Date(Date.now()+30*864e5).toLocaleDateString("en-CA"),pl=(n,w)=>n+" "+w+(n>1?"s":"");
+ const pay=ALL("payments").filter(x=>!x.paid&&x.due).sort((a,b)=>a.due.localeCompare(b.due)),soon=pay.filter(x=>x.due<=in30),over=pay.filter(x=>x.due<t);
+ const owe=S.circles.reduce((n,c)=>n+Math.max(0,-((bal(c.id)[me()])||0)),0);
  const ev=ALL("events").sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||""))),up=ev.filter(e=>e.date>=t);
- const tasks=ALL("tasks"),open=tasks.filter(x=>!x.done),due=open.filter(x=>x.due&&x.due<=t),mine=open.filter(x=>x.assignee===me());
- const rank=x=>x.due&&x.due<=t?0:x.assignee===me()?1:2,shown=[...open].sort((a,b)=>rank(a)-rank(b)||(a.due||"9").localeCompare(b.due||"9")).slice(0,8);
- const ls=ALL("lists"),ex=ALL("expenses"),per=S.circles.map(c=>[c.name,sum((S.A[c.id]||{}).expenses||[])]).filter(x=>x[1]);
+ const open=ALL("tasks").filter(x=>!x.done),odT=open.filter(x=>x.due&&x.due<t),tdT=open.filter(x=>x.due===t),evT=ev.filter(e=>e.date===t);
+ const rank=x=>x.due&&x.due<=t?0:x.assignee===me()?1:2,shown=[...open].sort((a,b)=>rank(a)-rank(b)||(a.due||"9").localeCompare(b.due||"9")).slice(0,6);
+ const notes=ALL("notes").sort((a,b)=>nTime(b)-nTime(a)).slice(0,3),ex=ALL("expenses"),per=S.circles.map(c=>[c.name,sum((S.A[c.id]||{}).expenses||[])]).filter(x=>x[1]);
+ const attn=[[over.length,pl(over.length,"payment")+" overdue","sub:payments"],[odT.length,pl(odT.length,"reminder")+" overdue","sub:tasks"],[tdT.length,pl(tdT.length,"reminder")+" due today","sub:tasks"],[evT.length,pl(evT.length,"event")+" today","tab:cal"]].filter(x=>x[0]);
  const big=e=>`<div data-a="goev" data-v="${e._c}:${e.date}" style="margin-bottom:6px"><div style="font-size:20px;font-weight:700">${esc(e.title)}</div><div class="sub">${fmtD(e.date)}${e.time?" · "+e.time:""}${e.place?" · "+esc(e.place):""}</div><div class="row" style="margin-top:6px"><span style="color:var(--ac2);font-weight:600" class="sp">${until(e)}</span>${chip(e._n)}</div></div>`;
  const evH=e=>`<div class="item" data-a="goev" data-v="${e._c}:${e.date}"><div class="sp"><div class="tr" style="font-weight:600">${esc(e.title)}</div><div class="mut tr">${fmtD(e.date)}${e.time?" · "+e.time:""}${e.place?" · "+esc(e.place):""}</div></div>${chip(e._n)}</div>`;
- const lst=l=>{const i=l.items||[],a=i.filter(x=>x.d).length;return`<div class="item" data-a="openlist" data-v="${l._c}:${l.id}" style="display:block"><div class="row"><span class="tr sp" style="font-weight:600">${esc(l.title)}</span>${chip(l._n)}</div><div class="bar" style="margin:8px 0 4px"><i style="width:${i.length?a/i.length*100:0}%"></i></div><div class="mut">${i.length-a} left of ${i.length}</div></div>`};
  return header()+`<div class="bento">
- <div class="tile hero w"><h3>Today · all your spaces</h3><div class="row"><div class="sp"><div class="big">${ev.filter(e=>e.date===t).length}</div><div class="sub">events</div></div><div class="sp"><div class="big">${due.length}</div><div class="sub">tasks due</div></div><div class="sp"><div class="big">${mine.length}</div><div class="sub">yours</div></div></div></div>
- <div class="tile w"><h3>Upcoming events</h3>${up.slice(0,5).map((e,i)=>i?evH(e):big(e)).join("")||empty("Nothing planned yet")}</div>
- <div class="tile w"><h3>Tasks</h3>${shown.map(taskRow).join("")||empty("All clear 🎉")}${open.length>8?`<div class="mut" style="padding-top:8px">+${open.length-8} more · More → Tasks</div>`:""}</div>
- <div class="tile w"><h3>Lists</h3>${ls.slice(0,4).map(lst).join("")||empty("No lists")}</div>
+ <div class="tile hero w" data-a="sub" data-v="payments"><h3>Payments due · next 30 days</h3><div class="big">${money(sum(soon))}</div><div class="sub" style="margin-top:6px">${soon.length} due${over.length?` · ${over.length} overdue`:""}${owe?` · you owe ${money(owe)} in expenses`:""}</div>${soon.slice(0,3).map(x=>`<div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.22)"><div class="sp"><div class="tr" style="font-weight:600">${esc(x.title)}</div><div style="font-size:13px;opacity:.82">${x.due<t?"Overdue · ":""}${fmtD(x.due)} · ${esc(x._n)}</div></div><b>${money(x.amount)}</b></div>`).join("")}${soon.length?"":'<div class="sub" style="margin-top:10px">Nothing due. Add payments from More → Payments.</div>'}</div>
+ <div class="tile w"><h3>Needs attention</h3>${attn.map(([n,l,a])=>`<div class="item" data-a="${a.split(":")[0]}" data-v="${a.split(":")[1]}"><div class="sp" style="font-weight:600">${l}</div><span class="mut">›</span></div>`).join("")||empty("You’re all caught up ✓")}</div>
+ <div class="tile w"><h3>Upcoming events</h3>${up.slice(0,4).map((e,i)=>i?evH(e):big(e)).join("")||empty("Nothing planned yet")}</div>
+ <div class="tile w"><h3>Reminders</h3>${shown.map(taskRow).join("")||empty("All clear 🎉")}${open.length>6?`<div class="mut" style="padding-top:8px">+${open.length-6} more · More → Reminders</div>`:""}</div>
+ <div class="tile w"><h3>Notes</h3>${notes.map(n=>`<div class="item" data-a="note" data-v="${n._c}:${n.id}"><div class="sp"><div class="tr" style="font-weight:600">${esc(nTitle(n.body))}</div><div class="mut tr">${esc(nPrev(n.body))}</div></div>${chip(n._n)}</div>`).join("")||empty("No notes yet")}</div>
  <div class="tile w" data-a="sub" data-v="expenses"><h3>Expenses</h3><div class="big" style="font-size:28px">${money(sum(ex))}</div>${per.slice(0,3).map(([n,v])=>`<div class="row mut" style="margin-top:6px"><span class="tr sp">${esc(n)}</span><span>${money(v)}</span></div>`).join("")||'<div class="mut" style="margin-top:6px">No expenses yet</div>'}</div></div>`}
-function until(e){const d=new Date(e.date+"T"+(e.time||"00:00")),m=Math.round((d-Date.now())/6e4);return m<0?"Happening now":m<60?`in ${m} min`:m<1440?`in ${Math.round(m/60)} h`:`in ${Math.round(m/1440)} days`}
+function until(e){const d=new Date(e.date+"T"+(e.time||"00:00")),m=Math.round((d-Date.now())/6e4);return m<0?"Happening now":m<60?`in ${m} min`:m<1440?`in ${Math.round(m/60)} h`:`in ${Math.round(m/1440)} day${Math.round(m/1440)>1?"s":""}`}
 function nextBdays(list){const t=new Date();t.setHours(0,0,0,0);return(list||D("birthdays")).map(b=>{const d=new Date(b.date+"T00:00");d.setFullYear(t.getFullYear());if(d<t)d.setFullYear(t.getFullYear()+1);return{...b,n:Math.round((d-t)/864e5)}}).sort((a,b)=>a.n-b.n)}
 function bal(cid){const c=S.circles.find(x=>x.id===(cid||circle().id)),ex=(S.A[c.id]||{}).expenses||[],ms=Object.keys(c.members||{}),tot=ex.reduce((a,x)=>a+ +x.amount,0),o={};ms.forEach(u=>o[u]=-tot/ms.length);ex.forEach(x=>o[x.paidBy]=(o[x.paidBy]||0)+ +x.amount);return o}
 function cal(){
@@ -198,28 +213,36 @@ function cal(){
  else{const cells=[...Array(first).fill("")].concat([...Array(n)].map((_,i)=>i+1));
   body=`<div class="cal">${"SMTWTFS".split("").map(x=>`<b>${x}</b>`).join("")}${cells.map(c=>{if(!c)return"<span></span>";const k=`${y}-${String(m+1).padStart(2,0)}-${String(c).padStart(2,0)}`;return`<button data-a="day" data-v="${k}" class="${k===t?"td":""} ${k===sel?"sel":""} ${has(k)?"ev":""}">${c}</button>`}).join("")}</div><h2>${fmtD(sel)}</h2>${ev.filter(e=>e.date===sel).map(evRow).join("")||empty("Nothing on this day")}`}
  return header(d.toLocaleDateString(undefined,{month:"long",year:"numeric"}),"Shared events & birthdays")+`<div class="seg">${["month","week","agenda"].map(v=>`<button class="pill ${S.calv===v?"on":""}" data-a="cv" data-v="${v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join("")}<label class="pill" for="ics" style="margin-left:auto">Import</label></div><div class="tile">${body}</div>`}
-function lists(){return header("Lists","Shared, live, always in sync")+(D("lists").map(l=>{const i=l.items||[],a=i.filter(x=>x.d).length;return`<div class="tile" style="margin-bottom:10px" data-a="sub" data-v="list:${l.id}"><div class="row"><div class="sp"><div style="font-weight:600">${esc(l.title)}</div><div class="mut">${esc(l.cat||"")} · ${i.length-a} left</div></div><div style="font-weight:700;color:var(--ac2)">${i.length?Math.round(a/i.length*100):0}%</div></div><div class="bar" style="margin-top:10px"><i style="width:${i.length?a/i.length*100:0}%"></i></div></div>`}).join("")||empty("Create your first list with +"))}
-function listDetail(id){const l=D("lists").find(x=>x.id===id);if(!l)return back()+empty("List not found");const i=l.items||[];
- return back()+`<h1>${esc(l.title)}</h1><div class="bar" style="margin:12px 0 4px"><i style="width:${i.length?i.filter(x=>x.d).length/i.length*100:0}%"></i></div><form id="addi" data-id="${id}" class="row" style="margin-top:14px"><input name="t" placeholder="Add item" required style="margin:0"><button class="pill on">Add</button></form><div class="tile" style="margin-top:12px">${i.map((x,n)=>`<div class="item ${x.d?"done":""}"><button class="chk ${x.d?"on":""}" data-a="li" data-v="${id}:${n}">${ic("chk")}</button><div class="sp tx">${esc(x.t)}</div></div>`).join("")||empty("No items yet")}</div><button class="btn d" data-a="dl" data-v="${id}" style="margin-top:14px">Delete list</button>`}
 const back=()=>`<div class="top"><button class="ic" data-a="bk" aria-label="Back">${ic("back")}</button></div>`;
 function chat(){return header("Chat","Everyone in "+esc(circle().name))+'<div id="msgs"></div>'}
 const comp=()=>`<form id="comp" class="glass" style="padding:6px;border-radius:99px"><input name="t" placeholder="Message" autocomplete="off"><button aria-label="Send">${ic("send")}</button></form>`;
 function msgs(first){const e=$("#msgs");if(!e)return;const ms=[...D("messages")].reverse(),at=e.parentElement.scrollHeight-e.parentElement.scrollTop-e.parentElement.clientHeight<140;
  e.innerHTML=ms.map(m=>`<div class="msg ${m.uid===me()?"me":""}">${m.uid===me()?"":av(m.uid,"s")}<div class="b">${m.uid===me()?"":`<small style="margin:0 0 2px">${esc(nm(m.uid))}</small>`}${esc(m.text)}<small>${m.ts?m.ts.toDate().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"sending…"}</small></div></div>`).join("")||empty("Say hi 👋");
  if(first||at)e.parentElement.scrollTop=1e9;if(ms.length){S.seen=Date.now();localStorage.seen=S.seen}}
-function more(){const it=[["tasks","Tasks"],["meals","Meals"],["expenses","Expenses"],["birthdays","Birthdays"],["members","Members"],["notifs","Activity"],["settings","Settings"]];
+const nTitle=b=>(b||"").split("\n").find(l=>l.trim())?.trim()||"New Note",nPrev=b=>(b||"").split("\n").filter(l=>l.trim())[1]||"No additional text",nTime=x=>x.upd?.toMillis?.()||Date.now();
+function nlist(){const q=(S.q||"").toLowerCase(),t0=new Date().setHours(0,0,0,0),used=new Set(),all=D("notes").filter(n=>!q||(n.body||"").toLowerCase().includes(q)).sort((a,b)=>nTime(b)-nTime(a));
+ const row=n=>`<div class="item" data-a="note" data-v="${n.id}" style="display:block"><div class="tr" style="font-weight:600">${n.pin?"📌 ":""}${esc(nTitle(n.body))}</div><div class="mut tr">${new Date(nTime(n)).toLocaleDateString(undefined,{day:"numeric",month:"short"})} · ${esc(nPrev(n.body))}</div></div>`;
+ return[["Pinned",n=>n.pin],["Today",n=>nTime(n)>=t0],["Previous 7 days",n=>nTime(n)>=t0-6048e5],["Earlier",()=>true]].map(([h,f])=>{const it=all.filter(n=>!used.has(n.id)&&f(n));it.forEach(n=>used.add(n.id));return it.length?`<h2>${h}</h2><div class="tile">${it.map(row).join("")}</div>`:""}).join("")||empty(q?"No results":"No notes yet. Tap + to write one.")}
+function notesView(){return header("Notes","")+`<input id="nq" type="search" placeholder="Search" value="${esc(S.q||"")}"><div id="nl">${nlist()}</div>`}
+function noteEdit(id){const n=D("notes").find(x=>x.id===id)||(id===S.nid?{body:""}:null);if(!n)return back()+empty("Note not found");
+ return`<div class="top"><button class="ic" data-a="nbk" aria-label="Back">${ic("back")}</button><div class="sp"></div><button class="pill" data-a="ncheck">☐ Checklist</button><button class="pill" data-a="npin">${n.pin?"Unpin":"Pin"}</button><button class="pill" data-a="ndel" style="color:var(--bad)">Delete</button></div><div class="mut" style="text-align:center;margin-bottom:10px">${new Date(nTime(n)).toLocaleString(undefined,{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"})}</div><textarea id="nb" class="nb" data-id="${id}" placeholder="Start typing">${esc(n.body)}</textarea>`}
+function more(){const it=[["tasks","Reminders"],["payments","Payments"],["meals","Meals"],["expenses","Expenses"],["birthdays","Birthdays"],["members","Members"],["notifs","Activity"],["settings","Settings"]];
  return header("More","")+`<div class="tile">${it.map(([k,l])=>`<div class="item" data-a="sub" data-v="${k}"><div class="sp" style="font-weight:600">${l}</div><span class="mut">›</span></div>`).join("")}</div><div class="empty" style="margin-top:14px">Shared Cards & Outings aren’t in this build yet.</div>`}
 function subView(s){
- if(s.startsWith("list:"))return listDetail(s.slice(5));
+ if(s.startsWith("note:"))return noteEdit(s.slice(5));
  const V={
- tasks:()=>{const t=D("tasks"),f=S.tf||"mine",td=today(),L={mine:x=>!x.done&&x.assignee===me(),today:x=>!x.done&&x.due&&x.due<=td,up:x=>!x.done&&x.due>td,all:x=>!x.done,done:x=>x.done};
-  return back()+`<h1>Tasks</h1><div class="seg" style="overflow:auto">${Object.keys(L).map(k=>`<button class="pill ${f===k?"on":""}" data-a="tf" data-v="${k}">${{mine:"Mine",today:"Today",up:"Upcoming",all:"All",done:"Done"}[k]}</button>`).join("")}</div><div class="tile">${t.filter(L[f]).map(taskRow).join("")||empty("Nothing here")}</div>`},
+ tasks:()=>{const td=today(),t=D("tasks"),f=S.tf||"today",open=x=>!x.done,L={today:x=>open(x)&&x.due&&x.due<=td,sched:x=>open(x)&&x.due,all:open,flag:x=>open(x)&&x.flag==="Yes",done:x=>x.done},N={today:"Today",sched:"Scheduled",all:"All",flag:"Flagged",done:"Completed"};
+  const tile=k=>`<div class="tile smart ${f===k?"on":""}" data-a="tf" data-v="${k}"><div class="big" style="font-size:28px">${t.filter(L[k]).length}</div><div class="sub">${N[k]}</div></div>`,list=t.filter(L[f]).sort((a,b)=>((a.due||"9")+(a.time||"")).localeCompare((b.due||"9")+(b.time||"")));
+  return back()+`<h1>Reminders</h1><div class="bento" style="margin:12px 0">${["today","sched","all","flag"].map(tile).join("")}</div><div class="row" style="margin-bottom:8px"><h2 style="margin:0" class="sp">${N[f]}</h2><button class="pill ${f==="done"?"on":""}" data-a="tf" data-v="${f==="done"?"today":"done"}">Completed</button>${f==="done"&&list.length?'<button class="pill" data-a="clr">Clear</button>':""}</div><div class="tile">${list.map(taskRow).join("")||empty("No reminders")}</div>`},
+ payments:()=>{const t=today(),p=D("payments"),un=p.filter(x=>!x.paid).sort((a,b)=>(a.due||"").localeCompare(b.due||"")),pd=p.filter(x=>x.paid);
+  const row=x=>`<div class="item ${x.paid?"done":""}"><button class="chk ${x.paid?"on":""}" data-a="pay" data-v="${x._c}:${x.id}" aria-label="Mark paid">${ic("chk")}</button><div class="sp"><div class="tx tr">${esc(x.title)}</div><div class="mut" style="${!x.paid&&x.due<t?"color:var(--bad)":""}">${x.paid?"Paid":x.due<t?"Overdue · ":"Due "}${x.paid?"":fmtD(x.due)}${x.repeat&&x.repeat!=="None"?" · "+x.repeat:""}</div></div><b>${money(x.amount)}</b></div>`;
+  return back()+`<h1>Payments</h1><div class="tile t2" style="margin:12px 0"><h3>Total due</h3><div class="big">${money(un.reduce((n,x)=>n+ +x.amount,0))}</div></div><div class="tile">${un.map(row).join("")||empty("No payments due. Tap + to add one.")}</div>${pd.length?`<h2>Paid</h2><div class="tile">${pd.map(row).join("")}</div>`:""}`},
  expenses:()=>{const b=bal(),ex=[...D("expenses")].sort((a,b)=>b.date?.localeCompare(a.date));return back()+`<h1>Expenses</h1><div class="bento" style="margin-top:12px"><div class="tile t2 w"><h3>Total shared</h3><div class="big">${money(ex.reduce((a,x)=>a+ +x.amount,0))}</div></div>${Object.entries(b).map(([u,v])=>`<div class="tile h"><div class="row">${av(u,"s")}<span class="tr">${esc(nm(u))}</span></div><div style="font-weight:700;margin-top:8px;color:${v<-1?"var(--bad)":"var(--ac2)"}">${v<-1?"owes "+money(-v):v>1?"gets "+money(v):"settled"}</div></div>`).join("")}</div><h2>Recent</h2><div class="tile">${ex.map(x=>`<div class="item"><div class="sp"><div class="tr" style="font-weight:600">${esc(x.title)}</div><div class="mut">${esc(x.cat||"")} · ${fmtD(x.date)} · ${esc(nm(x.paidBy))} paid</div></div><b>${money(x.amount)}</b></div>`).join("")||empty("No expenses")}</div><div class="mut" style="margin:8px 4px">Split equally between all members.</div>`},
  meals:()=>{const m=[...D("meals")].filter(x=>x.date>=today()).sort((a,b)=>a.date.localeCompare(b.date));return back()+`<h1>Meals</h1><div class="tile" style="margin-top:12px">${m.map(x=>`<div class="item"><div class="sp"><div style="font-weight:600">${esc(x.text)}</div><div class="mut">${x.slot} · ${fmtD(x.date)}</div></div></div>`).join("")||empty("Nothing planned")}</div>`},
  birthdays:()=>back()+`<h1>Birthdays</h1><div class="tile" style="margin-top:12px">${nextBdays().map(b=>`<div class="item"><div class="av">${esc(ini(b.name))}</div><div class="sp"><div style="font-weight:600">${esc(b.name)}</div><div class="mut">${fmtD(b.date)}</div></div><b style="color:var(--ac2)">${b.n===0?"Today 🎉":b.n+" days"}</b></div>`).join("")||empty("No dates yet")}</div>`,
  members:()=>{const c=circle();return back()+`<h1>Members</h1><div class="tile" style="margin-top:12px">${Object.entries(c.members||{}).map(([u,m])=>`<div class="item">${av(u)}<div class="sp"><div style="font-weight:600">${esc(m.name)}</div><div class="mut">${u===c.owner?"Owner":"Member"}</div></div></div>`).join("")}</div><div class="tile t2" style="margin-top:12px;text-align:center"><div class="mut">Invite code</div><div class="big" style="letter-spacing:.15em;margin:8px 0">${esc(c.code)}</div><button class="pill" data-a="cp">Copy</button></div><button class="btn d" data-a="lv" style="margin-top:14px">Leave Circle</button>${c.owner===me()?'<button class="btn d" data-a="rm">Delete Circle</button>':""}`},
  notifs:()=>back()+`<h1>Activity</h1><div class="tile" style="margin-top:12px">${D("activity").map(a=>`<div class="item">${av(a.uid,"s")}<div class="sp">${esc(a.text)}</div><span class="mut">${ago(a.ts)}</span></div>`).join("")||empty("Nothing yet")}</div>`,
- settings:()=>back()+`<h1>Settings</h1><h2>Appearance</h2><div class="seg">${["system","light","dark"].map(t=>`<button class="pill ${S.theme===t?"on":""}" data-a="th" data-v="${t}">${t}</button>`).join("")}</div><h2>Notifications</h2><button class="btn g" data-a="np">${window.Notification?.permission==="granted"?"Notifications on":"Enable notifications"}</button>${standalone?'<h2>Display</h2><button class="btn g" data-a="fit">Fill full screen (test)</button>':""}<h2>Account</h2><div class="tile"><div style="font-weight:600">${esc(S.user.displayName||"")}</div><div class="mut">${esc(S.user.email)}</div></div><button class="btn g" data-a="sw" style="margin-top:10px">Switch / join Circle</button><button class="btn d" data-a="so">Sign out</button><div class="empty">OurCircle · One space. Everyone connected.</div><div class="mut" style="text-align:center;padding:0 0 8px">${diag()}</div>`};
+ settings:()=>back()+`<h1>Settings</h1><h2>Appearance</h2><div class="seg">${["system","light","dark"].map(t=>`<button class="pill ${S.theme===t?"on":""}" data-a="th" data-v="${t}">${t}</button>`).join("")}</div><h2>Notifications</h2><button class="btn g" data-a="np">${window.Notification?.permission==="granted"?"Notifications on":"Enable notifications"}</button>${standalone?'<h2>Display</h2><button class="btn g" data-a="fit">Fill full screen (test)</button>':""}<h2>Account</h2><div class="tile"><div style="font-weight:600">${esc(S.user.displayName||"")}</div><div class="mut">${esc(S.user.email)}</div></div><button class="btn g" data-a="mod" style="margin-top:10px">Switch, join or create space</button><button class="btn d" data-a="so">Sign out</button><div class="empty">OurCircle · One space. Everyone connected.</div><div class="mut" style="text-align:center;padding:0 0 8px">${diag()}</div>`};
  return(V[s]||more)()}
 /* ---------- auth + onboarding ---------- */
 const thm=()=>`<div class="row" style="gap:4px">${[["system","Auto"],["light","Light"],["dark","Dark"]].map(([t,l])=>`<button class="pill sm ${S.theme===t?"on":""}" data-a="th" data-v="${t}">${l}</button>`).join("")}</div>`;
@@ -234,14 +257,18 @@ function authView(){$("#tabs").hidden=$("#fab").hidden=true;$("#dock").innerHTML
 function onboard(){$("#tabs").hidden=$("#fab").hidden=true;$("#dock").innerHTML="";$("#view").classList.add("au");$("#view").innerHTML=`<div class="auth"><div class="row" style="justify-content:flex-end;margin-bottom:22px">${thm()}</div><h1>Your Circle</h1><div class="sub" style="margin:6px 0 20px">Create a private space, or join with an invite code.</div><form id="cc"><input name="n" placeholder="Circle name (e.g. Family)" required><button class="btn">Create Circle</button></form><h2 style="text-align:center">or</h2><form id="jc"><input name="c" placeholder="Invite code" required style="text-transform:uppercase"><button class="btn g">Join</button></form><div class="sp"></div><button class="btn l" data-a="so" style="color:var(--t2)">Sign out</button></div>`}
 /* ---------- sheets ---------- */
 function sheet(h){const s=$("#sheet");s.innerHTML='<div class="grab"></div>'+h;s.classList.add("on");$("#sheetbg").classList.add("on")}
-function closeSheet(){$("#sheet").classList.remove("on");$("#sheetbg").classList.remove("on")}
+function closeSheet(){for(const i of ["#sheet","#sheetbg","#dd","#ddbg","#modal","#mbg"])$(i).classList.remove("on")}
+function modal(h){$("#modal").innerHTML='<button class="mx" data-a="mx" aria-label="Close">✕</button>'+h;$("#modal").classList.add("on");$("#mbg").classList.add("on")}
+function addMenu(){sheet('<h1 style="font-size:22px;margin-bottom:14px">Add</h1><div class="bento">'+[["task","Reminder"],["event","Event"],["payment","Payment"],["note","Note"]].map(([k,l])=>`<button class="btn g" data-a="add" data-v="${k}">${l}</button>`).join("")+"</div>")}
+function newNote(){const r=doc(cref("notes"));S.nid=r.id;S.tab="notes";S.sub="note:"+r.id;setDoc(r,{body:"",pin:false,by:me(),upd:serverTimestamp()}).catch(err);render()}
+const nextDue=(d,r)=>{const x=new Date(d+"T00:00");r==="Monthly"?x.setMonth(x.getMonth()+1):x.setFullYear(x.getFullYear()+1);return x.toLocaleDateString("en-CA")};
 function formSheet(type){const[t,f]=FORMS[type],ms=Object.entries(circle().members||{});
- sheet(`<h1 style="font-size:22px;margin-bottom:14px">${t}</h1><form id="nf" data-type="${type}">${S.circles.length>1?`<select name="_space" aria-label="Space">${S.circles.map(c=>`<option value="${c.id}" ${c.id===circle().id?"selected":""}>${esc(c.name)}</option>`).join("")}</select>`:""}${f.map(([k,l,ty])=>ty?.startsWith("select")?`<select name="${k}" aria-label="${l}">${ty.slice(7).split(",").map(o=>`<option>${o}</option>`).join("")}</select>`:ty==="member"?`<select name="${k}" aria-label="${l}"><option value="">${l}: anyone</option>${ms.map(([u,m])=>`<option value="${u}">${esc(m.name)}</option>`).join("")}</select>`:`<input name="${k}" type="${ty||"text"}" placeholder="${l}" aria-label="${l}" ${ty==="number"?'step="any" inputmode="decimal"':""} ${["title","name","text","amount"].includes(k)||k==="date"&&type!=="task"?"required":""} ${ty==="date"&&type!=="task"?`value="${S.sel||today()}"`:""}>`).join("")}<button class="btn">Save</button></form>`)}
-const FAB={home:"event",cal:"event",list:"list",more:"task"},SUBF={tasks:"task",expenses:"expense",meals:"meal",birthdays:"birthday"};
+ sheet(`<h1 style="font-size:22px;margin-bottom:14px">${t}</h1><form id="nf" data-type="${type}">${S.circles.length>1?`<select name="_space" aria-label="Space">${S.circles.map(c=>`<option value="${c.id}" ${c.id===circle().id?"selected":""}>${esc(c.name)}</option>`).join("")}</select>`:""}${f.map(([k,l,ty])=>ty?.startsWith("select")?`<select name="${k}" aria-label="${l}">${ty.slice(7).split(",").map(o=>`<option>${o}</option>`).join("")}</select>`:ty==="member"?`<select name="${k}" aria-label="${l}"><option value="">${l}: anyone</option>${ms.map(([u,m])=>`<option value="${u}">${esc(m.name)}</option>`).join("")}</select>`:`<input name="${k}" type="${ty||"text"}" placeholder="${l}" aria-label="${l}" ${ty==="number"?'step="any" inputmode="decimal"':""} ${["title","name","text","amount"].includes(k)||k==="date"&&type!=="task"||k==="due"&&type==="payment"?"required":""} ${ty==="date"&&type!=="task"?`value="${S.sel||today()}"`:""}>`).join("")}<button class="btn">Save</button></form>`)}
+const SUBF={tasks:"task",expenses:"expense",meals:"meal",birthdays:"birthday",payments:"payment"};
 /* ---------- events ---------- */
 document.addEventListener("click",async e=>{
- if(e.target.id==="sheetbg")return closeSheet();
- if(e.target.closest("#fab"))return formSheet(S.sub&&SUBF[S.sub]||FAB[S.tab]);
+ if(["sheetbg","ddbg","mbg"].includes(e.target.id))return closeSheet();
+ if(e.target.closest("#fab")){const f=S.sub&&SUBF[S.sub];if(f)return formSheet(f);if(S.sub)return;return S.tab==="notes"?newNote():S.tab==="cal"?formSheet("event"):addMenu()}
  const el=e.target.closest("[data-a]");if(!el)return;const a=el.dataset.a,v=el.dataset.v;
  try{
  if(a==="tab"){S.tab=v;S.sub=null}
@@ -257,12 +284,23 @@ document.addEventListener("click",async e=>{
  else if(a==="np"){await enablePush()}
  else if(a==="cp"){navigator.clipboard?.writeText(circle().code);toast("Code copied")}
  else if(a==="tt"){const[c,i]=v.split(":"),t=((S.A[c]||{}).tasks||[]).find(x=>x.id===i);S.keep=1;await updateDoc(doc(db,"circles",c,"tasks",i),{done:!t.done});if(!t.done)log(`${nmc(c,me())} completed “${t.title}”`,c)}
- else if(a==="openlist"){const[c,i]=v.split(":");S.cid=localStorage.cid=c;S.tab="list";S.sub="list:"+i}
+ else if(a==="pay"){const[c,i]=v.split(":"),x=((S.A[c]||{}).payments||[]).find(y=>y.id===i),rp=x.repeat&&x.repeat!=="None";S.keep=1;await updateDoc(doc(db,"circles",c,"payments",i),x.paid?{paid:false}:rp?{due:nextDue(x.due,x.repeat)}:{paid:true});if(!x.paid)log(`${nmc(c,me())} paid “${x.title}”`,c)}
+ else if(a==="rem"){const[c,i]=v.split(":"),t=((S.A[c]||{}).tasks||[]).find(x=>x.id===i);sheet(`<h1 style="font-size:22px">${esc(t.title)}</h1><div class="sub" style="margin:6px 0 16px">${esc(t.notes||"")}${t.due?" "+fmtD(t.due)+(t.time?" · "+t.time:""):""}</div><button class="btn g" data-a="rflag" data-v="${v}">${t.flag==="Yes"?"Remove flag":"Flag"}</button><button class="btn d" data-a="rdel" data-v="${v}">Delete reminder</button>`);return}
+ else if(a==="rflag"){const[c,i]=v.split(":"),t=S.A[c].tasks.find(x=>x.id===i);await updateDoc(doc(db,"circles",c,"tasks",i),{flag:t.flag==="Yes"?"No":"Yes"});closeSheet()}
+ else if(a==="rdel"){const[c,i]=v.split(":");await deleteDoc(doc(db,"circles",c,"tasks",i));closeSheet()}
+ else if(a==="clr"){if(confirm("Delete all completed reminders?"))await Promise.all(D("tasks").filter(x=>x.done).map(x=>deleteDoc(doc(db,"circles",x._c,"tasks",x.id))))}
+ else if(a==="note"){const[c,i]=v.includes(":")?v.split(":"):[circle().id,v];S.cid=localStorage.cid=c;S.tab="notes";S.sub="note:"+i}
+ else if(a==="nbk"){const t=$("#nb");if(t&&!t.value.trim()){clearTimeout(S.nt);deleteDoc(doc(db,"circles",circle().id,"notes",t.dataset.id)).catch(()=>{})}S.sub=null}
+ else if(a==="ndel"){if(confirm("Delete this note?")){clearTimeout(S.nt);await deleteDoc(doc(db,"circles",circle().id,"notes",$("#nb").dataset.id));S.sub=null}}
+ else if(a==="npin"){const id=$("#nb").dataset.id,n=D("notes").find(x=>x.id===id),on=!(n&&n.pin);await updateDoc(doc(db,"circles",circle().id,"notes",id),{pin:on});el.textContent=on?"Unpin":"Pin";return}
+ else if(a==="ncheck"){const t=$("#nb"),v0=t.value,p=t.selectionStart,ls=v0.lastIndexOf("\n",p-1)+1;const had=/^[☐☑] /.test(v0.slice(ls));t.setRangeText(had?"":"☐ ",ls,ls+(had?2:0),"preserve");const np=Math.max(ls,p+(had?-2:2));t.setSelectionRange(np,np);t.dispatchEvent(new Event("input",{bubbles:true}));t.focus();return}
+ else if(a==="add"){if(v==="note"){closeSheet();return newNote()}formSheet(v);return}
+ else if(a==="dd"){closeSheet();const r=el.getBoundingClientRect(),d=$("#dd");d.innerHTML=S.circles.map(c=>`<button class="mi" data-a="pick" data-v="${c.id}">${esc(c.name)}${c.id===circle().id?"<span>✓</span>":""}</button>`).join("")+'<hr><button class="mi" data-a="mod">＋ Join or create space</button><button class="mi" data-a="code">View join code</button>';d.style.top=r.bottom+6+"px";d.style.left=Math.max(12,Math.min(r.left,innerWidth-252))+"px";d.classList.add("on");$("#ddbg").classList.add("on");return}
+ else if(a==="mod"){closeSheet();modal('<h1 style="font-size:20px;margin:0 0 12px;padding-right:36px">Create a new space</h1><form id="cc"><input name="n" placeholder="Space name" required><button class="btn">Create space</button></form><hr class="sep"><h1 style="font-size:20px;margin:0 0 12px">Join a space</h1><form id="jc"><input name="c" placeholder="Join code" required style="text-transform:uppercase"><button class="btn g">Join space</button></form>');return}
+ else if(a==="code"){closeSheet();modal(`<h1 style="font-size:20px;margin:0 0 4px;padding-right:36px">${esc(circle().name)}</h1><div class="sub">Join code</div><div class="big" style="letter-spacing:.15em;margin:14px 0 18px">${esc(circle().code)}</div><button class="btn" data-a="cp">Copy code</button>`);return}
+ else if(a==="mx"){closeSheet();return}
+ else if(a==="pick"){S.cid=localStorage.cid=v;closeSheet();S.sub=null}
  else if(a==="goev"){const[c,d]=v.split(":");S.cid=localStorage.cid=c;S.tab="cal";S.sub=null;S.sel=d}
- else if(a==="li"){const[id,n]=v.split(":"),l=D("lists").find(x=>x.id===id),it=l.items.map((x,i)=>i==n?{...x,d:!x.d}:x);S.keep=1;await updateDoc(doc(db,"circles",circle().id,"lists",id),{items:it})}
- else if(a==="dl"){if(confirm("Delete this list?")){S.sub=null;await deleteDoc(doc(db,"circles",circle().id,"lists",v))}}
- else if(a==="sw"){sheet(`<h1 style="font-size:22px;margin-bottom:14px">Your Circles</h1>${S.circles.map(c=>`<button class="btn ${c.id===S.cid?"":"g"}" data-a="pick" data-v="${c.id}" style="margin-bottom:8px">${esc(c.name)}</button>`).join("")}<form id="jc" style="margin-top:12px"><input name="c" placeholder="Join with invite code" required style="text-transform:uppercase"><button class="btn g">Join</button></form><form id="cc"><input name="n" placeholder="New Circle name" required><button class="btn g">Create</button></form>`);return}
- else if(a==="pick"){S.cid=localStorage.cid=v;lk="";listen();closeSheet();S.sub=null}
  else if(a==="lv"){if(confirm("Leave this Circle?")){const c=circle();S.sub=null;await updateDoc(doc(db,"circles",c.id),{memberIds:arrayRemove(me()),["members."+me()]:deleteField()})}}
  else if(a==="rm"){if(confirm("Delete this Circle for everyone?")){const id=circle().id;S.sub=null;await deleteDoc(doc(db,"circles",id))}} // shortcut: subcollections are orphaned, clean up with a Cloud Function
  }catch(x){err(x)}render()});
@@ -273,8 +311,7 @@ document.addEventListener("submit",async e=>{e.preventDefault();const f=e.target
  else if(f.id==="cc"){await mkCircle(d.n);closeSheet()}
  else if(f.id==="jc"){const s=await getDocs(query(collection(db,"circles"),where("code","==",d.c.trim().toUpperCase())));if(s.empty)return toast("Code not found");const u=S.user;
   await updateDoc(s.docs[0].ref,{memberIds:arrayUnion(u.uid),["members."+u.uid]:{name:u.displayName||u.email.split("@")[0]}});S.cid=localStorage.cid=s.docs[0].id;lk="";closeSheet()}
- else if(f.id==="comp"){if(!d.t.trim())return;f.reset();await addDoc(cref("messages"),{text:d.t.trim(),uid:me(),ts:serverTimestamp()});return}
- else if(f.id==="addi"){const l=D("lists").find(x=>x.id===f.dataset.id);f.reset();S.keep=1;await updateDoc(doc(db,"circles",circle().id,"lists",l.id),{items:[...(l.items||[]),{t:d.t.trim(),d:false}]});log(`${nm(me())} added “${d.t.trim()}” to ${l.title}`)}
+ else if(f.id==="comp"){if(!d.t.trim())return;f.reset();addDoc(cref("messages"),{text:d.t.trim(),uid:me(),ts:serverTimestamp()});ping(circle().id,`${nm(me())} · ${circle().name}`,d.t.trim());return}
  else if(f.id==="nf"){const type=f.dataset.type,cid=d._space||circle().id;delete d._space;if(d.amount)d.amount=+d.amount;const x={...d,by:me(),ts:serverTimestamp()};
   if(type==="expense")x.paidBy=me();if(type==="task")x.done=false;if(type==="list")x.items=[];
   await addDoc(collection(db,"circles",cid,COL[type]),x);closeSheet();log(`${nm(me())} added ${type==="birthday"?"a date":"a "+type}: ${d.title||d.name||d.text}`,cid)}
@@ -283,9 +320,16 @@ $("#ics").addEventListener("change",async e=>{const f=e.target.files[0];e.target
  try{const ev=parseICS(await f.text());if(!ev.length)return toast("No events found in that file");const cid=circle().id;
   for(let i=0;i<ev.length;i+=400){const b=writeBatch(db);ev.slice(i,i+400).forEach(x=>b.set(doc(db,"circles",cid,"events",x.id),{...x.e,by:me(),ts:serverTimestamp()}));await b.commit()}
   toast(`Imported ${ev.length} events`+(ev.rep?` (${ev.rep} repeating: first date only)`:""));log(`${nm(me())} imported ${ev.length} calendar events`)}catch(x){err(x)}});
+document.addEventListener("input",e=>{const t=e.target;
+ if(t.id==="nq"){S.q=t.value;$("#nl").innerHTML=nlist();return}
+ if(t.id==="nb"){t.style.height="auto";t.style.height=t.scrollHeight+"px";const id=t.dataset.id,v=t.value,cid=circle().id;clearTimeout(S.nt);S.nt=setTimeout(()=>updateDoc(doc(db,"circles",cid,"notes",id),{body:v,upd:serverTimestamp()}).catch(err),500)}});
+document.addEventListener("keydown",e=>{const t=e.target;if(t.id!=="nb"||e.key!=="Enter")return;
+ const v=t.value,p=t.selectionStart,ls=v.lastIndexOf("\n",p-1)+1,line=v.slice(ls,p);
+ if(/^[☐☑] /.test(line)){e.preventDefault();if(line.length<=2)t.setRangeText("",ls,p,"end");else t.setRangeText("\n☐ ",p,p,"end");t.dispatchEvent(new Event("input",{bubbles:true}))}});
+document.addEventListener("click",e=>{const t=e.target;if(t.id!=="nb")return;const v=t.value,p=t.selectionStart,ls=v.lastIndexOf("\n",p-1)+1;
+ if(p-ls<=1&&/^[☐☑] /.test(v.slice(ls))){t.setRangeText(v[ls]==="☐"?"☑":"☐",ls,ls+1,"preserve");t.dispatchEvent(new Event("input",{bubbles:true}))}},true);
 ["gesturestart","gesturechange"].forEach(g=>document.addEventListener(g,e=>e.preventDefault()));
 let fitT;function fit(on){const a=$("#app");a.classList.toggle("fit",on);a.style.setProperty("--H",Math.max(screen.height,screen.width)+"px")}
 if(localStorage.fit==="1")fit(true);
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
-render();
 </script></body></html>
