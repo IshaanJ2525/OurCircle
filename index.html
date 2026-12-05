@@ -65,10 +65,13 @@ input:focus{border-color:var(--ac)}
 .mx{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:0;background:var(--s2);font-size:16px}
 .smart{padding:14px}.smart.on{outline:2px solid var(--ac)}
 .nb{width:100%;min-height:55vh;border:0;background:transparent;font-size:17px;line-height:1.55;resize:none;outline:0;padding:0;margin:0;height:auto;display:block;-webkit-user-select:text}
+#rot{display:none;position:fixed;inset:0;z-index:99;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px}
+.land #rot{display:flex}.land #app,.land #sheet,.land #sheetbg,.land #dd,.land #ddbg,.land #modal,.land #mbg,.land #toast{display:none!important}
 .sk{height:90px;border-radius:var(--r);background:linear-gradient(90deg,var(--s2),var(--s3),var(--s2));background-size:200%;animation:sk 1.2s infinite;margin-bottom:10px}@keyframes sk{to{background-position:-200%}}
 @media(min-width:760px){#view{padding-left:calc(50% - 360px);padding-right:calc(50% - 360px)}.bento{grid-template-columns:repeat(4,1fr)}.bento>.h{grid-column:span 2}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
+<div id="rot"><svg viewBox="0 0 24 24" style="width:44px;height:44px;color:var(--ac)"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M12 18h.01"/></svg><h1 style="font-size:20px">Please rotate your phone</h1><div class="sub">OurCircle works in portrait mode.</div></div>
 <div id="app"><div id="main"><div id="view"><div class="auth"><div class="sk"></div></div></div>
 <div id="dock"></div>
 <button id="fab" hidden aria-label="Add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
@@ -328,6 +331,9 @@ document.addEventListener("keydown",e=>{const t=e.target;if(t.id!=="nb"||e.key!=
  if(/^[☐☑] /.test(line)){e.preventDefault();if(line.length<=2)t.setRangeText("",ls,p,"end");else t.setRangeText("\n☐ ",p,p,"end");t.dispatchEvent(new Event("input",{bubbles:true}))}});
 document.addEventListener("click",e=>{const t=e.target;if(t.id!=="nb")return;const v=t.value,p=t.selectionStart,ls=v.lastIndexOf("\n",p-1)+1;
  if(p-ls<=1&&/^[☐☑] /.test(v.slice(ls))){t.setRangeText(v[ls]==="☐"?"☑":"☐",ls,ls+1,"preserve");t.dispatchEvent(new Event("input",{bubbles:true}))}},true);
+const land=()=>{const l=(screen.orientation?.type||"").startsWith("landscape")||Math.abs(window.orientation||0)===90;document.documentElement.classList.toggle("land",l&&Math.min(screen.width,screen.height)<600)};
+land();addEventListener("orientationchange",land);screen.orientation?.addEventListener?.("change",land);addEventListener("resize",land);
+screen.orientation?.lock?.("portrait").catch(()=>{});
 ["gesturestart","gesturechange"].forEach(g=>document.addEventListener(g,e=>e.preventDefault()));
 let fitT;function fit(on){const a=$("#app");a.classList.toggle("fit",on);a.style.setProperty("--H",Math.max(screen.height,screen.width)+"px")}
 if(localStorage.fit==="1")fit(true);
