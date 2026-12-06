@@ -2,9 +2,10 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="mobile-web-app-capable" content="yes">
 
 <meta name="theme-color" content="#F6F8F7">
+<script>(function(){try{var t=localStorage.theme||"system",d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme:dark)").matches);document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]').content=d?"black":"default";document.querySelector('meta[name=theme-color]').content=d?"#071211":"#D8E9E5"}catch(e){}})()</script>
 <title>OurCircle</title>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -142,10 +143,16 @@ input,select{border-radius:16px}.btn{border-radius:99px;min-height:52px}.btn.g{b
 #sheet::after,#modal::after,#dd::after,#comp::after{display:none}
 @media(prefers-reduced-transparency:reduce){.glass::after{display:none}}
 @media(prefers-reduced-motion:reduce){#dd{transform:none}#sheet{transform:translateY(120%)}}
+#bar{position:absolute;top:8px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:6;pointer-events:none}#bar>*{pointer-events:auto}
+#bar .pill,#bar .av{background:var(--glass);color:var(--tx)}#bar .pill{padding:10px 14px 10px 16px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}#bar .pill svg{width:14px;height:14px;stroke-width:2.6}#bar .av{width:40px;height:40px;font-size:15px}
+#bar .pill:active,#bar .av:active{transform:scale(.95)}
+#bar .ttl{flex:1;min-width:0;text-align:center;padding:0 8px;font-size:16px;font-weight:700;opacity:var(--sc,0);pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#view{padding-top:66px}#view.au{padding-top:14px}.e1{height:70px}
+#app::after{content:"";position:absolute;left:0;right:0;top:100%;height:8px;background:var(--bg);pointer-events:none}
 </style></head><body>
 <div id="rot"><svg viewBox="0 0 24 24" style="width:44px;height:44px;color:var(--ac)"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M12 18h.01"/></svg><h1 style="font-size:20px">Please rotate your phone</h1><div class="sub">OurCircle works in portrait mode.</div></div>
 <div id="app"><div id="main"><div id="view"><div class="auth"><div class="sk"></div></div></div>
-<div class="edge e1"></div><div class="edge e2"></div>
+<div class="edge e1"></div><div class="edge e2"></div><div id="bar" hidden></div>
 <div id="dock"></div>
 <button id="fab" hidden aria-label="Add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
 <nav id="tabs" class="glass" hidden></nav></div>
@@ -203,7 +210,7 @@ const fmtD=d=>d?new Date(d+"T00:00").toLocaleDateString(undefined,{weekday:"shor
 const money=n=>new Intl.NumberFormat(undefined,{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n||0);
 const ago=t=>{if(!t)return"";const m=(Date.now()-t.toMillis())/6e4;return m<1?"now":m<60?Math.floor(m)+"m":m<1440?Math.floor(m/60)+"h":Math.floor(m/1440)+"d"};
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2200)}
-function theme(){const t=S.theme==="system"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):S.theme;document.documentElement.dataset.t=t;document.querySelector('meta[name=theme-color]').content=t=="dark"?"#0D1413":"#F6F8F7"}
+function theme(){const t=S.theme==="system"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):S.theme;document.documentElement.dataset.t=t;document.querySelector('meta[name=theme-color]').content=t=="dark"?"#071211":"#D8E9E5"}
 matchMedia("(prefers-color-scheme:dark)").addEventListener("change",theme);theme();
 const cref=(k)=>collection(db,"circles",circle().id,k);
 const log=(text,cid)=>{cid=cid||circle().id;ping(cid,spName(cid),text);return addDoc(collection(db,"circles",cid,"activity"),{text,uid:me(),ts:serverTimestamp()})};
@@ -253,13 +260,13 @@ function render(){
  const v=$("#view"),y=v.scrollTop;
  $("#fab").hidden=S.tab==="chat"||!!S.sub&&!["tasks","expenses","meals","birthdays","payments"].includes(S.sub);
  const sub=S.sub;
- v.innerHTML=(sub?subView(sub):{home,cal,notes:notesView,chat,more}[S.tab]());$("#dock").innerHTML=S.tab==="chat"&&!sub?comp():"";
+ S.ttl="";v.innerHTML=(sub?subView(sub):{home,cal,notes:notesView,chat,more}[S.tab]());$("#dock").innerHTML=S.tab==="chat"&&!sub?comp():"";const bar=$("#bar");bar.hidden=!!(sub&&sub.startsWith("note:"));bar.innerHTML=`<button class="pill glass" data-a="dd">${esc(circle().name)}<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="ttl">${esc(S.ttl||"")}</div><div class="av glass" data-a="tab" data-v="more">${esc(ini(S.user.displayName||S.user.email))}</div>`;
  v.scrollTop=S.keep?y:v.scrollTop;S.keep=0;if(S.tab==="chat")msgs(true)}
 const empty=t=>`<div class="empty">${t}</div>`;
 const taskRow=t=>{const od=!t.done&&t.due&&(t.due<today()||(t.due===today()&&t.time&&t.time<new Date().toTimeString().slice(0,5))),pr={High:"!!! ",Medium:"!! ",Low:"! "}[t.pri]||"";
  return`<div class="item ${t.done?"done":""}"><button class="chk ${t.done?"on":""}" data-a="tt" data-v="${t._c}:${t.id}" aria-label="Complete">${ic("chk")}</button><div class="sp" data-a="rem" data-v="${t._c}:${t.id}"><div class="tx tr"><b style="color:var(--ac2)">${pr}</b>${esc(t.title)}</div>${t.notes?`<div class="mut tr">${esc(t.notes)}</div>`:""}<div class="mut" style="${od?"color:var(--bad)":""}">${t.due?fmtD(t.due)+(t.time?" · "+t.time:""):"No date"}${t.assignee?" · "+esc(nmc(t._c,t.assignee)):""}${t.flag==="Yes"?" · 🚩":""}</div></div>${chip(spName(t._c))}</div>`};
 const evRow=e=>`<div class="item"><div class="sp"><div class="tr" style="font-weight:600">${esc(e.title)}</div><div class="mut">${fmtD(e.date)}${e.time?" · "+e.time:""}${e.place?" · "+esc(e.place):""}</div></div>${avc(e._c,e.by,"s")}</div>`;
-function header(t,s){const c=circle(),h=new Date().getHours();return`<div class="hb"><button class="pill glass" data-a="dd">${esc(c.name)}<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="ttl">${t||(h<12?"Good morning":h<18?"Good afternoon":"Good evening")}</div><div class="av glass" data-a="tab" data-v="more">${esc(ini(S.user.displayName||S.user.email))}</div></div><div style="margin:6px 0 16px"><h1 class="lt">${t||(h<12?"Good morning":h<18?"Good afternoon":"Good evening")}</h1><div class="sub">${s??new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</div></div>`}
+function header(t,s){const h=new Date().getHours();S.ttl=t||(h<12?"Good morning":h<18?"Good afternoon":"Good evening");return`<div style="margin:6px 0 16px"><h1 class="lt">${esc(S.ttl)}</h1><div class="sub">${s??new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</div></div>`}
 function home(){
  const t=today(),sum=a=>a.reduce((n,x)=>n+ +x.amount,0),in30=new Date(Date.now()+30*864e5).toLocaleDateString("en-CA"),pl=(n,w)=>n+" "+w+(n>1?"s":"");
  const pay=ALL("payments").filter(x=>!x.paid&&x.due).sort((a,b)=>a.due.localeCompare(b.due)),soon=pay.filter(x=>x.due<=in30),over=pay.filter(x=>x.due<t);
@@ -324,14 +331,14 @@ function subView(s){
 /* ---------- auth + onboarding ---------- */
 const thm=()=>`<div class="row" style="gap:4px">${[["system","Auto"],["light","Light"],["dark","Dark"]].map(([t,l])=>`<button class="pill sm ${S.theme===t?"on":""}" data-a="th" data-v="${t}">${l}</button>`).join("")}</div>`;
 const FEAT=[["cal","Shared calendar","Events & birthdays"],["list","Live lists","Groceries, packing"],["chat","Group chat","Everyone in sync"],["₹","Split expenses","Who paid, who owes"]];
-function authView(){$("#tabs").hidden=$("#fab").hidden=true;$("#dock").innerHTML="";$("#view").classList.add("au");const m=S.auth,w=m==="welcome";
+function authView(){$("#tabs").hidden=$("#fab").hidden=true;$("#bar").hidden=true;$("#dock").innerHTML="";$("#view").classList.add("au");const m=S.auth,w=m==="welcome";
  const top=`<div class="row" style="justify-content:space-between;margin-bottom:${w?30:22}px">${w?'<div class="logo" style="margin:0"><i></i></div>':`<button class="pill" data-a="am" data-v="welcome" aria-label="Back" style="width:40px;height:40px;padding:0;display:grid;place-items:center">${ic("back")}</button>`}${thm()}</div>`;
  let body;
  if(w){const tiles=FEAT.map(([i,t,d],n)=>`<div class="tile ${n%3===0?"t2":""}"><div style="color:var(--ac2);font-weight:700;font-size:20px;height:24px">${i.length>1?ic(i):i}</div><div style="font-weight:600;margin-top:12px">${t}</div><div class="mut">${d}</div></div>`).join("");
   body=`<h1 style="font-size:34px;line-height:1.1">Everything your Circle shares, in one place.</h1><div class="sub" style="margin:10px 0 24px">One space. Everyone connected.</div><div class="bento">${tiles}</div><div class="sp" style="min-height:24px"></div><button class="btn" data-a="g">Continue with Google</button><button class="btn g" data-a="am" data-v="in" style="margin-top:10px">Sign in with email</button><button class="btn l" data-a="am" data-v="up" style="margin-top:4px">Create account</button>`}
  else body=`<h1 style="font-size:32px">${m==="up"?"Create account":m==="in"?"Welcome back":"Reset password"}</h1><div class="sub" style="margin:8px 0 26px">${m==="up"?"Start your Circle in a minute.":m==="in"?"Sign in to see what’s happening.":"We’ll email you a reset link."}</div><form id="af">${m==="up"?'<input name="n" placeholder="Your name" required autocomplete="name">':""}<input name="e" type="email" placeholder="Email" required autocomplete="email">${m!=="forgot"?'<input name="p" type="password" placeholder="Password" minlength="6" required autocomplete="current-password">':""}<button class="btn" style="margin-top:6px">${m==="up"?"Create account":m==="in"?"Sign in":"Send link"}</button></form><div class="sp"></div>${m==="in"?'<button class="btn l" data-a="am" data-v="forgot">Forgot password?</button><button class="btn l" data-a="am" data-v="up" style="color:var(--t2)">New here? Create account</button>':m==="up"?'<button class="btn l" data-a="am" data-v="in" style="color:var(--t2)">Have an account? Sign in</button>':""}`;
  $("#view").innerHTML=`<div class="auth">${top}${body}</div>`}
-function onboard(){$("#tabs").hidden=$("#fab").hidden=true;$("#dock").innerHTML="";$("#view").classList.add("au");$("#view").innerHTML=`<div class="auth"><div class="row" style="justify-content:flex-end;margin-bottom:22px">${thm()}</div><h1>Your Circle</h1><div class="sub" style="margin:6px 0 20px">Create a private space, or join with an invite code.</div><form id="cc"><input name="n" placeholder="Circle name (e.g. Family)" required><button class="btn">Create Circle</button></form><h2 style="text-align:center">or</h2><form id="jc"><input name="c" placeholder="Invite code" required style="text-transform:uppercase"><button class="btn g">Join</button></form><div class="sp"></div><button class="btn l" data-a="so" style="color:var(--t2)">Sign out</button></div>`}
+function onboard(){$("#tabs").hidden=$("#fab").hidden=true;$("#bar").hidden=true;$("#dock").innerHTML="";$("#view").classList.add("au");$("#view").innerHTML=`<div class="auth"><div class="row" style="justify-content:flex-end;margin-bottom:22px">${thm()}</div><h1>Your Circle</h1><div class="sub" style="margin:6px 0 20px">Create a private space, or join with an invite code.</div><form id="cc"><input name="n" placeholder="Circle name (e.g. Family)" required><button class="btn">Create Circle</button></form><h2 style="text-align:center">or</h2><form id="jc"><input name="c" placeholder="Invite code" required style="text-transform:uppercase"><button class="btn g">Join</button></form><div class="sp"></div><button class="btn l" data-a="so" style="color:var(--t2)">Sign out</button></div>`}
 /* ---------- sheets ---------- */
 function sheet(h){const s=$("#sheet");s.innerHTML='<div class="grab"></div>'+h;s.classList.add("on");$("#sheetbg").classList.add("on")}
 function closeSheet(){for(const i of ["#sheet","#sheetbg","#dd","#ddbg","#modal","#mbg"])$(i).classList.remove("on")}
@@ -408,7 +415,7 @@ document.addEventListener("click",e=>{const t=e.target;if(t.id!=="nb")return;con
 const land=()=>{const l=(screen.orientation?.type||"").startsWith("landscape")||Math.abs(window.orientation||0)===90;document.documentElement.classList.toggle("land",l&&Math.min(screen.width,screen.height)<600)};
 land();addEventListener("orientationchange",land);screen.orientation?.addEventListener?.("change",land);addEventListener("resize",land);
 screen.orientation?.lock?.("portrait").catch(()=>{});
-{const v=$("#view");let last=0;v.addEventListener("scroll",()=>{const y=v.scrollTop,d=y-last;v.style.setProperty("--sc",Math.min(1,Math.max(0,(y-24)/36)));if(Math.abs(d)>8){$("#app").classList.toggle("mini",d>0&&y>90);last=y}if(y<40)$("#app").classList.remove("mini")},{passive:true})}
+{const v=$("#view");let last=0;v.addEventListener("scroll",()=>{const y=v.scrollTop,d=y-last;$("#app").style.setProperty("--sc",Math.min(1,Math.max(0,(y-24)/36)));if(Math.abs(d)>8){$("#app").classList.toggle("mini",d>0&&y>90);last=y}if(y<40)$("#app").classList.remove("mini")},{passive:true})}
 ["gesturestart","gesturechange"].forEach(g=>document.addEventListener(g,e=>e.preventDefault()));
 let fitT;function fit(on){const a=$("#app");a.classList.toggle("fit",on);a.style.setProperty("--H",Math.max(screen.height,screen.width)+"px")}
 if(localStorage.fit==="1")fit(true);
