@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="OurCircle"><meta name="mobile-web-app-capable" content="yes">
 
-<meta name="theme-color" content="#F6F8F7">
+<meta name="theme-color" content="#071211">
 <script>(function(){try{var t=localStorage.theme||"system",d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme:dark)").matches);document.querySelector('meta[name=theme-color]').content=d?"#071211":"#D8E9E5"}catch(e){}})()</script>
 <title>OurCircle</title>
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--sb:env(safe-area-inset-bottom,0px);--nb:max(22px,calc(var(--sb) - 12px));--bg:#DDEBE7;--s1:#fff;--s2:#C4E0D9;--s3:#EAF3F0;--g1:rgba(19,169,158,.30);--g2:rgba(110,190,205,.32);--hg1:#17B8AA;--hg2:#087F78;--sh:0 1px 2px rgba(6,70,66,.12),0 8px 22px rgba(6,70,66,.12);--ac:#13A99E;--ac2:#087F78;--on:#fff;--tx:#13211F;--t2:#4D605C;--t3:#85948F;--ln:rgba(6,70,66,.16);--bad:#D64545;--r:22px;--glass:rgba(255,255,255,.80);--gl:rgba(255,255,255,.7)}
 :root[data-t=dark]{--bg:#08100F;--s1:#18282A;--s2:#24403F;--s3:#101D1E;--g1:rgba(44,196,184,.20);--g2:rgba(70,120,170,.20);--hg1:#1F9188;--hg2:#0E5A55;--sh:0 1px 0 rgba(255,255,255,.03),0 10px 28px rgba(0,0,0,.35);--ac:#2CC4B8;--ac2:#5ADBD0;--on:#06201D;--tx:#E8F1EF;--t2:#9AAFAB;--t3:#6B7E7A;--ln:rgba(255,255,255,.12);--glass:rgba(22,38,38,.72);--gl:rgba(255,255,255,.12)}
@@ -151,6 +151,10 @@ input,select{border-radius:16px}.btn{border-radius:99px;min-height:52px}.btn.g{b
 /* full-bleed: status-bar text is always white here, so a soft dark fade keeps the clock readable on the light theme */
 #app::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 16px);background:linear-gradient(rgba(5,48,46,.82),rgba(5,48,46,0));z-index:8;pointer-events:none}
 :root[data-t=dark] #app::before{background:linear-gradient(rgba(0,0,0,.4),transparent)}
+/* whole-screen height for the iOS/Android web app (from the supplied snippet, adapted to #app) */
+*{padding:0}
+html,body{min-height:100dvh;overscroll-behavior-y:none;background-color:var(--bg,#071211)}
+#app{min-height:100dvh}
 </style></head><body>
 <div id="rot"><svg viewBox="0 0 24 24" style="width:44px;height:44px;color:var(--ac)"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M12 18h.01"/></svg><h1 style="font-size:20px">Please rotate your phone</h1><div class="sub">OurCircle works in portrait mode.</div></div>
 <div id="app"><div id="main"><div id="view"><div class="auth"><div class="sk"></div></div></div>
