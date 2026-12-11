@@ -24,20 +24,41 @@ async function accessToken(sa){
  const r=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:"grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion="+jwt}).then(r=>r.json());
  if(!r.access_token)throw Error("google auth failed");return r.access_token}
 
+const CAT=[[/swiggy|zomato|restaurant|cafe|coffee|starbucks|pizza|mcdonald|kfc|bakery|dominos|blinkit|zepto|bigbasket|food/i,"Food"],[/uber|ola|rapido|metro|irctc|petrol|fuel|indian ?oil|bharat ?pet|hpcl|fastag|airlines|indigo|redbus/i,"Travel"],[/electric|power|water|gas|jio|airtel|vodafone|broadband|recharge|insurance|rent/i,"Bills"],[/amazon|flipkart|myntra|ikea|dmart|reliance|mart|store|pharmacy|apollo/i,"Home"],[/netflix|spotify|prime|hotstar|bookmyshow|pvr|inox|cinema|game/i,"Fun"]];
+// Apple Pay -> expense. The Shortcut posts {merchant, amount, card}; the link's key maps to a user + space (hooks/{key}).
+async function hook(req,env,cors){
+ const sa=JSON.parse(env.SA),P=sa.project_id,k=new URL(req.url).searchParams.get("k")||"";
+ if(!/^[a-z0-9]{24}$/.test(k))return new Response("bad key",{status:400,headers:cors});
+ const at=await accessToken(sa),H={authorization:"Bearer "+at,"content-type":"application/json"},fs=`https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents`;
+ const h=await fetch(`${fs}/hooks/${k}`,{headers:H}).then(r=>r.json()),uid=h.fields?.uid?.stringValue,cid=h.fields?.cid?.stringValue,tz=h.fields?.tz?.stringValue||"UTC";
+ if(!uid||!cid)return new Response("unknown key",{status:403,headers:cors});
+ const b=await req.json().catch(()=>({})),amount=parseFloat(String(b.amount??"").replace(/,/g,"").replace(/[^0-9.]/g,""));
+ if(!(amount>0))return new Response("no amount",{status:400,headers:cors});
+ const title=String(b.merchant||"Apple Pay").trim().slice(0,60)||"Apple Pay",cat=(CAT.find(([re])=>re.test(title))||[,"Other"])[1];
+ let date;try{date=new Date().toLocaleDateString("en-CA",{timeZone:tz})}catch{date=new Date().toISOString().slice(0,10)}
+ const f=(o)=>({fields:o}),S=v=>({stringValue:String(v)});
+ const r=await fetch(`${fs}/circles/${encodeURIComponent(cid)}/expenses`,{method:"POST",headers:H,body:JSON.stringify(f({title:S(title),amount:{doubleValue:amount},cat:S(cat),date:S(date),paidBy:S(uid),by:S(uid),src:S("applepay"),card:S(String(b.card||"").slice(0,40)),ts:{timestampValue:new Date().toISOString()}}))});
+ return new Response(r.ok?"added":"failed",{status:r.ok?200:502,headers:cors})}
+
 export default{async fetch(req,env){
  const cors={"access-control-allow-origin":"*","access-control-allow-headers":"authorization,content-type","access-control-allow-methods":"POST,OPTIONS"};
  if(req.method==="OPTIONS")return new Response(null,{headers:cors});
+ if(new URL(req.url).pathname.endsWith("/hook"))return hook(req,env,cors).catch(e=>new Response(String(e),{status:400,headers:cors}));
  try{
-  const sa=JSON.parse(env.SA),P=sa.project_id,{cid,title,body}=await req.json();
+  const sa=JSON.parse(env.SA),P=sa.project_id,{cid,title,body,url,test}=await req.json();
   const jwks=await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com").then(r=>r.json());
   const uid=await verifyJWT((req.headers.get("authorization")||"").replace("Bearer ",""),jwks,P,"https://securetoken.google.com/"+P);
   const at=await accessToken(sa),H={authorization:"Bearer "+at,"content-type":"application/json"},fs=`https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents`;
   const c=await fetch(`${fs}/circles/${encodeURIComponent(cid)}`,{headers:H}).then(r=>r.json());
   const members=(c.fields?.memberIds?.arrayValue?.values||[]).map(v=>v.stringValue);
   if(!members.includes(uid))return new Response("not a member",{status:403,headers:cors});
-  const others=members.filter(m=>m!==uid);if(!others.length)return new Response("ok",{headers:cors});
-  const q=await fetch(`${fs}:runQuery`,{method:"POST",headers:H,body:JSON.stringify({structuredQuery:{from:[{collectionId:"fcmTokens"}],where:{fieldFilter:{field:{fieldPath:"uid"},op:"IN",value:{arrayValue:{values:others.map(stringValue=>({stringValue}))}}}}}})}).then(r=>r.json());
+  const to=test?[uid]:members.filter(m=>m!==uid);if(!to.length)return new Response("sent 0",{headers:cors});
+  const q=await fetch(`${fs}:runQuery`,{method:"POST",headers:H,body:JSON.stringify({structuredQuery:{from:[{collectionId:"fcmTokens"}],where:{fieldFilter:{field:{fieldPath:"uid"},op:"IN",value:{arrayValue:{values:to.map(stringValue=>({stringValue}))}}}}}})}).then(r=>r.json());
   const toks=q.filter(x=>x.document).map(x=>x.document.name.split("/").pop());
-  await Promise.all(toks.map(token=>fetch(`https://fcm.googleapis.com/v1/projects/${P}/messages:send`,{method:"POST",headers:H,body:JSON.stringify({message:{token,notification:{title:String(title||"OurCircle").slice(0,80),body:String(body||"").slice(0,140)}}})})));
-  return new Response("ok",{headers:cors})
+  const link=/^https:\/\/\S+$/.test(url||"")?url:undefined; // tapping the notification opens the app
+  const ok=await Promise.all(toks.map(async token=>{
+   const r=await fetch(`https://fcm.googleapis.com/v1/projects/${P}/messages:send`,{method:"POST",headers:H,body:JSON.stringify({message:{token,notification:{title:String(title||"OurCircle").slice(0,80),body:String(body||"").slice(0,140)},webpush:{headers:{Urgency:"high",TTL:"3600"},...(link?{fcm_options:{link}}:{})}}})});
+   if(r.status===404)await fetch(`${fs}/fcmTokens/${token}`,{method:"DELETE",headers:H}); // dead device
+   return r.ok}));
+  return new Response("sent "+ok.filter(Boolean).length,{headers:cors})
  }catch(e){return new Response(String(e),{status:400,headers:cors})}}}
