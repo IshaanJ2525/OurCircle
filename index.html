@@ -155,7 +155,8 @@ input,select{border-radius:16px}.btn{border-radius:99px;min-height:52px}.btn.g{b
 /* whole-screen height for the iOS/Android web app (from the supplied snippet, adapted to #app) */
 *{padding:0}
 html,body{min-height:100dvh;overscroll-behavior-y:none;background-color:var(--bg,#071211)}
-#app{min-height:100dvh}
+#app{border-radius:0 0 42px 42px;overflow:hidden}
+#app::after{content:"";position:absolute;left:0;right:0;bottom:0;height:72px;background:linear-gradient(transparent,var(--bg));pointer-events:none;z-index:2}
 </style></head><body>
 <div id="rot"><svg viewBox="0 0 24 24" style="width:44px;height:44px;color:var(--ac)"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M12 18h.01"/></svg><h1 style="font-size:20px">Please rotate your phone</h1><div class="sub">OurCircle works in portrait mode.</div></div>
 <div id="app"><div id="main"><div id="view"><div class="auth"><div class="sk"></div></div></div>
@@ -453,6 +454,6 @@ screen.orientation?.lock?.("portrait").catch(()=>{});
 document.addEventListener("change",e=>{const t=e.target;if(t.name==="_space"){const pm=$("#nf select[name=pm]");if(pm)pm.innerHTML=pmOpts(t.value)}});
 ["gesturestart","gesturechange"].forEach(g=>document.addEventListener(g,e=>e.preventDefault()));
 let fitT;function fit(on){const a=$("#app");a.classList.toggle("fit",on);a.style.setProperty("--H",Math.max(screen.height,screen.width)+"px")}
-if(/iPhone/.test(navigator.userAgent)&&standalone)fit(true); // iOS reports a viewport shorter than the screen in full-bleed mode; use the real screen height
+// the app is sized to the viewport iOS actually paints (stretching it to screen.height pushes the tab bar out of view)
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
