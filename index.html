@@ -125,7 +125,7 @@ h2{font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;color:var
 #dd{display:block!important;visibility:hidden;opacity:0;transform:scale(.5);transform-origin:var(--ox,30px) 0;border-radius:24px;padding:8px;transition:transform .45s cubic-bezier(.3,1.4,.5,1),opacity .2s,visibility 0s .45s}
 #dd.on{visibility:visible;opacity:1;transform:none;transition:transform .45s cubic-bezier(.3,1.4,.5,1),opacity .2s}
 .mi{border-radius:16px;padding:13px 14px}
-#sheet{left:10px;right:10px;bottom:calc(10px + var(--sb));border-radius:36px;margin:0 auto;padding:12px 20px 22px;transform:translateY(120%) scale(.97);transition:transform .6s cubic-bezier(.2,1.1,.3,1)}#sheet.on{transform:none}
+#sheet{left:10px;right:10px;bottom:calc(10px + var(--sb));border-radius:36px;margin:0 auto;padding:12px 20px 22px;transform:translateY(calc(100% + 90px)) scale(.97);visibility:hidden;transition:transform .6s cubic-bezier(.2,1.1,.3,1),visibility 0s .6s}#sheet.on{transform:none;visibility:visible;transition:transform .6s cubic-bezier(.2,1.1,.3,1)}
 #modal{border-radius:34px}
 input,select{border-radius:16px}.btn{border-radius:99px;min-height:52px}.btn.g{background:color-mix(in srgb,var(--s2) 75%,var(--s1))}
 .pill{border-radius:99px}
@@ -142,7 +142,7 @@ input,select{border-radius:16px}.btn{border-radius:99px;min-height:52px}.btn.g{b
 .auth .btn.g{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);box-shadow:inset 0 1px 0 var(--hl),inset 0 0 0 1px color-mix(in srgb,var(--hl) 45%,transparent);color:var(--tx)}
 #sheet::after,#modal::after,#dd::after,#comp::after{display:none}
 @media(prefers-reduced-transparency:reduce){.glass::after{display:none}}
-@media(prefers-reduced-motion:reduce){#dd{transform:none}#sheet{transform:translateY(120%)}}
+@media(prefers-reduced-motion:reduce){#dd{transform:none}#sheet{transform:translateY(calc(100% + 90px))}}
 #bar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:6;pointer-events:none}#bar>*{pointer-events:auto}
 #bar .pill,#bar .av{background:var(--glass);color:var(--tx)}#bar .pill{padding:10px 14px 10px 16px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}#bar .pill svg{width:14px;height:14px;stroke-width:2.6}#bar .av{width:40px;height:40px;font-size:15px}
 #bar .pill:active,#bar .av:active{transform:scale(.95)}
@@ -155,8 +155,9 @@ input,select{border-radius:16px}.btn{border-radius:99px;min-height:52px}.btn.g{b
 /* whole-screen height for the iOS/Android web app (from the supplied snippet, adapted to #app) */
 *{padding:0}
 html,body{min-height:100dvh;overscroll-behavior-y:none;background-color:var(--bg,#071211)}
+html.fs{--nb:6px}
 #app{border-radius:0 0 42px 42px;overflow:hidden}
-#app::after{content:"";position:absolute;left:0;right:0;bottom:0;height:72px;background:linear-gradient(transparent,var(--bg));pointer-events:none;z-index:2}
+#app::after{content:"";position:absolute;left:0;right:0;bottom:0;height:100px;background:linear-gradient(transparent,var(--bg) 62%);pointer-events:none;z-index:2}
 </style></head><body>
 <div id="rot"><svg viewBox="0 0 24 24" style="width:44px;height:44px;color:var(--ac)"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M12 18h.01"/></svg><h1 style="font-size:20px">Please rotate your phone</h1><div class="sub">OurCircle works in portrait mode.</div></div>
 <div id="app"><div id="main"><div id="view"><div class="auth"><div class="sk"></div></div></div>
@@ -454,6 +455,7 @@ screen.orientation?.lock?.("portrait").catch(()=>{});
 document.addEventListener("change",e=>{const t=e.target;if(t.name==="_space"){const pm=$("#nf select[name=pm]");if(pm)pm.innerHTML=pmOpts(t.value)}});
 ["gesturestart","gesturechange"].forEach(g=>document.addEventListener(g,e=>e.preventDefault()));
 let fitT;function fit(on){const a=$("#app");a.classList.toggle("fit",on);a.style.setProperty("--H",Math.max(screen.height,screen.width)+"px")}
-// the app is sized to the viewport iOS actually paints (stretching it to screen.height pushes the tab bar out of view)
+// the app is sized to the viewport iOS actually paints; the strip iOS leaves below it acts as the bottom margin, so the bar sits close to the edge
+if(/iPhone/.test(navigator.userAgent)&&standalone)document.documentElement.classList.add("fs");
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
