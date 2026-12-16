@@ -1,11 +1,14 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="OurCircle"><meta name="mobile-web-app-capable" content="yes">
+
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="OurCircle"><meta name="mobile-web-app-capable" content="yes">
 
 <meta name="theme-color" content="#071211">
 <script>(function(){try{var t=localStorage.theme||"system",d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme:dark)").matches);document.querySelector('meta[name=theme-color]').content=d?"#071211":"#D8E9E5"}catch(e){}})()</script>
+<script>(function(){var fs=0,ext=0,dark=0;try{var t=localStorage.theme||"system",m=localStorage.dm;dark=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme:dark)").matches);ext=m==="ext";fs=m==="fs"||ext}catch(e){}
+document.write('<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no'+(fs?', viewport-fit=cover':'')+'"><meta name="apple-mobile-web-app-status-bar-style" content="'+(fs?"black-translucent":dark?"black":"default")+'">');
+if(fs&&/iPhone/.test(navigator.userAgent)&&navigator.standalone){var h=document.documentElement;h.classList.add("fs");if(ext){h.classList.add("ext");h.style.setProperty("--H",Math.max(screen.height,screen.width)+"px")}}})()</script>
 <title>OurCircle</title>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
@@ -149,19 +152,21 @@ input,select{border-radius:16px}.btn{border-radius:99px;min-height:52px}.btn.g{b
 #bar .ttl{flex:1;min-width:0;text-align:center;padding:0 8px;font-size:16px;font-weight:700;opacity:var(--sc,0);pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #view{padding-top:calc(env(safe-area-inset-top,0px) + 66px)}#view.au{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}.e1{height:calc(env(safe-area-inset-top,0px) + 70px)}
 /* full-bleed: status-bar text is always white here, so a soft dark fade keeps the clock readable on the light theme */
-#app::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 16px);background:linear-gradient(rgba(5,48,46,.82),rgba(5,48,46,0));z-index:8;pointer-events:none}
-:root[data-t=dark] #app::before{background:linear-gradient(rgba(0,0,0,.4),transparent)}
+html.fs #app::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 16px);background:linear-gradient(rgba(5,48,46,.82),rgba(5,48,46,0));z-index:8;pointer-events:none}
+html.fs[data-t=dark] #app::before{background:linear-gradient(rgba(0,0,0,.4),transparent)}
 .hero .bar{background:rgba(255,255,255,.28)}.hero .bar i{background:#fff}
 /* whole-screen height for the iOS/Android web app (from the supplied snippet, adapted to #app) */
 *{padding:0}
 html,body{min-height:100dvh;overscroll-behavior-y:none;background-color:var(--bg,#071211)}
 html.fs{--nb:8px}
-#app{border-radius:0 0 42px 42px;overflow:hidden}
-#app::after{content:"";position:absolute;left:0;right:0;bottom:0;height:100px;background:linear-gradient(transparent,var(--bg) 62%);pointer-events:none;z-index:2}
+html.fs #app{border-radius:0 0 42px 42px;overflow:hidden}
+html.fs #app::after{content:"";position:absolute;left:0;right:0;bottom:0;height:100px;background:linear-gradient(transparent,var(--bg) 62%);pointer-events:none;z-index:2}
 .tile.col{display:flex;flex-direction:column}
 .mi.hd{display:block;cursor:default}.mi.hd:active{background:none}
 #msgs{display:flex;flex-direction:column;min-height:52vh}.empty.c{margin:auto}
-#app:has(#view.au)::after{display:none}
+html.fs #app:has(#view.au)::after{display:none}
+html.ext{--nb:22px}html.ext,html.ext body{height:var(--H);overflow:hidden}
+html.ext #app{position:absolute;top:0;left:0;right:0;bottom:auto;height:var(--H);border-radius:0}
 </style></head><body>
 <div id="rot"><svg viewBox="0 0 24 24" style="width:44px;height:44px;color:var(--ac)"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M12 18h.01"/></svg><h1 style="font-size:20px">Please rotate your phone</h1><div class="sub">OurCircle works in portrait mode.</div></div>
 <div id="app"><div id="main"><div id="view"><div class="auth"><div class="sk"></div></div></div>
@@ -344,7 +349,7 @@ function subView(s){
  members:()=>{const c=circle();return back()+`<h1>Members</h1><div class="tile" style="margin-top:12px">${Object.entries(c.members||{}).map(([u,m])=>`<div class="item">${av(u)}<div class="sp"><div style="font-weight:600">${esc(m.name)}</div><div class="mut">${u===c.owner?"Owner":"Member"}</div></div></div>`).join("")}</div><div class="tile t2" style="margin-top:12px;text-align:center"><div class="mut">Invite code</div><div class="big" style="letter-spacing:.15em;margin:8px 0">${esc(c.code)}</div><button class="pill" data-a="cp">Copy</button></div><button class="btn d" data-a="lv" style="margin-top:14px">Leave Circle</button>${c.owner===me()?'<button class="btn d" data-a="rm">Delete Circle</button>':""}`},
  notifs:()=>back()+`<h1>Activity</h1><div class="tile" style="margin-top:12px">${D("activity").map(a=>`<div class="item">${av(a.uid,"s")}<div class="sp">${esc(a.text)}</div><span class="mut">${ago(a.ts)}</span></div>`).join("")||empty("Nothing yet")}</div>`,
  settings:()=>{const ok=window.Notification?.permission==="granted",L={system:"Auto",light:"Light",dark:"Dark"};
-  return back()+`<h1>Settings</h1><div class="tile" style="margin-top:12px"><h3>Appearance</h3><div class="seg" style="margin:0">${["system","light","dark"].map(t=>`<button class="pill ${S.theme===t?"on":""}" data-a="th" data-v="${t}">${L[t]}</button>`).join("")}</div></div><div class="tile" style="margin-top:12px"><h3>Notifications</h3><button class="btn g" data-a="np">${ok?"Notifications on":"Enable notifications"}</button>${pushUrl&&ok?'<button class="btn g" data-a="ntest" style="margin-top:8px">Send test notification</button>':""}${pushUrl?'<button class="btn g" data-a="hook" style="margin-top:8px">Auto-add Apple Pay payments</button>':""}</div><div class="tile" style="margin-top:12px"><h3>Account</h3><div style="font-weight:600">${esc(S.user.displayName||"")}</div><div class="mut" style="margin-bottom:12px">${esc(S.user.email)}</div><button class="btn g" data-a="mod">Switch, join or create space</button></div>`}};
+  return back()+`<h1>Settings</h1><div class="tile" style="margin-top:12px"><h3>Appearance</h3><div class="seg" style="margin:0">${["system","light","dark"].map(t=>`<button class="pill ${S.theme===t?"on":""}" data-a="th" data-v="${t}">${L[t]}</button>`).join("")}</div></div>${/iPhone/.test(navigator.userAgent)&&standalone?`<div class="tile" style="margin-top:12px"><h3>Display</h3><div class="seg" style="margin:0">${[["std","Standard"],["fs","Full screen"],["ext","Edge to edge (beta)"]].map(([k,l])=>`<button class="pill ${(localStorage.dm||"std")===k?"on":""}" data-a="dm" data-v="${k}">${l}</button>`).join("")}</div><div class="mut" style="margin-top:10px">Standard has a status bar on top. Full screen fills behind the clock but stops short of the bottom. Edge to edge tries to fill both. Applies next time you open the app.</div></div>`:""}<div class="tile" style="margin-top:12px"><h3>Notifications</h3><button class="btn g" data-a="np">${ok?"Notifications on":"Enable notifications"}</button>${pushUrl&&ok?'<button class="btn g" data-a="ntest" style="margin-top:8px">Send test notification</button>':""}${pushUrl?'<button class="btn g" data-a="hook" style="margin-top:8px">Auto-add Apple Pay payments</button>':""}</div><div class="tile" style="margin-top:12px"><h3>Account</h3><div style="font-weight:600">${esc(S.user.displayName||"")}</div><div class="mut" style="margin-bottom:12px">${esc(S.user.email)}</div><button class="btn g" data-a="mod">Switch, join or create space</button></div>`}};
  return(V[s]||more)()}
 /* ---------- auth + onboarding ---------- */
 const thm=()=>`<div class="row" style="gap:4px">${[["system","Auto"],["light","Light"],["dark","Dark"]].map(([t,l])=>`<button class="pill sm ${S.theme===t?"on":""}" data-a="th" data-v="${t}">${l}</button>`).join("")}</div>`;
@@ -422,6 +427,7 @@ document.addEventListener("click",async e=>{
  else if(a==="evdel"){const[c,i]=v.split(":");if(confirm("Delete this event?")){await deleteDoc(doc(db,"circles",c,"events",i));closeSheet()}}
  else if(a==="um"){closeSheet();const r=el.getBoundingClientRect(),d=$("#dd");d.innerHTML=`<div class="mi hd"><div style="font-weight:700">${esc(S.user.displayName||"Account")}</div><div class="mut tr" style="font-weight:400">${esc(S.user.email)}</div></div><hr><button class="mi" data-a="gset">Settings</button><button class="mi" data-a="so" style="color:var(--bad)">Sign out</button>`;d.style.top=r.bottom+6+"px";d.style.left=Math.max(12,r.right-250)+"px";d.style.setProperty("--ox",Math.round(r.left+r.width/2-parseFloat(d.style.left))+"px");d.classList.add("on");$("#ddbg").classList.add("on");return}
  else if(a==="gset"){closeSheet();S.tab="more";S.sub="settings"}
+ else if(a==="dm"){localStorage.dm=v;toast("Close and reopen the app to apply")}
  else if(a==="mx"){closeSheet();return}
  else if(a==="pick"){S.cid=localStorage.cid=v;closeSheet();S.sub=null}
  else if(a==="goev"){const[c,d]=v.split(":");S.cid=localStorage.cid=c;S.tab="cal";S.sub=null;S.sel=d}
@@ -463,6 +469,6 @@ document.addEventListener("change",e=>{const t=e.target;if(t.name==="_space"){co
 ["gesturestart","gesturechange"].forEach(g=>document.addEventListener(g,e=>e.preventDefault()));
 let fitT;function fit(on){const a=$("#app");a.classList.toggle("fit",on);a.style.setProperty("--H",Math.max(screen.height,screen.width)+"px")}
 // the app is sized to the viewport iOS actually paints; the strip iOS leaves below it acts as the bottom margin, so the bar sits close to the edge
-if(/iPhone/.test(navigator.userAgent)&&standalone)document.documentElement.classList.add("fs");
+
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>
