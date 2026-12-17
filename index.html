@@ -4,10 +4,10 @@
 
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="OurCircle"><meta name="mobile-web-app-capable" content="yes">
 
-<meta name="theme-color" content="#071211">
-<script>(function(){try{var t=localStorage.theme||"system",d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme:dark)").matches);document.querySelector('meta[name=theme-color]').content=d?"#071211":"#D8E9E5"}catch(e){}})()</script>
+
 <script>(function(){var fs=0,ext=0,dark=0;try{var t=localStorage.theme||"system",m=localStorage.dm;dark=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme:dark)").matches);ext=m==="ext";fs=m==="fs"||ext}catch(e){}
 document.write('<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no'+(fs?', viewport-fit=cover':'')+'"><meta name="apple-mobile-web-app-status-bar-style" content="'+(fs?"black-translucent":dark?"black":"default")+'">');
+document.documentElement.dataset.t=dark?"dark":"light";document.write('<meta name="theme-color" content="'+(dark?"#071211":"#D8E9E5")+'">');
 if(fs&&/iPhone/.test(navigator.userAgent)&&navigator.standalone){var h=document.documentElement;h.classList.add("fs");if(ext){h.classList.add("ext");h.style.setProperty("--H",Math.max(screen.height,screen.width)+"px")}}})()</script>
 <title>OurCircle</title>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
@@ -167,6 +167,7 @@ html.fs #app::after{content:"";position:absolute;left:0;right:0;bottom:0;height:
 html.fs #app:has(#view.au)::after{display:none}
 html.ext{--nb:22px}html.ext,html.ext body{height:var(--H);overflow:hidden}
 html.ext #app{position:absolute;top:0;left:0;right:0;bottom:auto;height:var(--H);border-radius:0}
+html:not(.fs) #app::before{content:"";position:absolute;left:0;right:0;top:0;height:28px;background:linear-gradient(var(--bg),transparent);z-index:8;pointer-events:none}
 </style></head><body>
 <div id="rot"><svg viewBox="0 0 24 24" style="width:44px;height:44px;color:var(--ac)"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M12 18h.01"/></svg><h1 style="font-size:20px">Please rotate your phone</h1><div class="sub">OurCircle works in portrait mode.</div></div>
 <div id="app"><div id="main"><div id="view"><div class="auth"><div class="sk"></div></div></div>
