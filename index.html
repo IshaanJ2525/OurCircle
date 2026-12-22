@@ -175,6 +175,64 @@ html:not(.fs) #app::before{content:"";position:absolute;left:0;right:0;top:0;hei
 .fl{display:block;font-size:13px;font-weight:600;color:var(--t2);margin:0 4px 2px}.fl input,.fl select{margin-top:4px;color:var(--tx);font-weight:400}
 .bento{grid-template-columns:repeat(2,minmax(0,1fr))}@media(min-width:760px){.bento{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .dotc{margin-top:0}
+
+/* Cards & accounts — liquid-glass tracker (scoped to this page only) */
+.cp{position:relative;color:#fff;border-radius:32px;padding:18px 16px 20px;margin:2px -4px 0;overflow:hidden;
+ background:radial-gradient(85% 38% at 92% -4%,rgba(56,189,248,.85),transparent 62%),radial-gradient(80% 36% at -16% 16%,rgba(45,212,191,.75),transparent 62%),radial-gradient(85% 40% at 114% 58%,rgba(167,139,250,.80),transparent 62%),radial-gradient(75% 34% at 4% 98%,rgba(251,146,60,.55),transparent 62%),linear-gradient(180deg,#0b2e3a,#102a3d 55%,#1b2340);
+ box-shadow:0 24px 54px rgba(4,20,28,.35)}
+.cp .top{margin:0 0 6px}.cp .ic{background:rgba(255,255,255,.13);color:#fff;-webkit-backdrop-filter:blur(18px) saturate(190%);backdrop-filter:blur(18px) saturate(190%)}
+.cp h1{font-size:32px;font-weight:800;letter-spacing:-.035em;margin:8px 2px 14px}
+.cp-glass{background:rgba(255,255,255,.13);-webkit-backdrop-filter:blur(18px) saturate(190%);backdrop-filter:blur(18px) saturate(190%);border:1px solid transparent;box-shadow:0 18px 38px rgba(2,18,26,.28)}
+.cp-glance{border-radius:24px;padding:15px 17px;display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
+.cp-lbl{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.68)}
+.cp-total{font-size:29px;font-weight:800;letter-spacing:-.035em;line-height:1.1;font-variant-numeric:tabular-nums}
+.cp-next{text-align:right;flex:none}.cp-next b{display:block;font-size:17px;letter-spacing:-.02em;color:#fcd34d}
+.cp-next span{font-size:11.5px;color:rgba(255,255,255,.68);font-weight:650}
+.cp-search{display:flex;align-items:center;gap:9px;margin-top:14px;padding:0 15px;border-radius:99px;height:48px}
+.cp-search svg{width:18px;height:18px;color:rgba(255,255,255,.55);flex:none}
+.cp-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#fff;font-size:15px;height:auto;margin:0;padding:0}
+.cp-search input::placeholder{color:rgba(255,255,255,.5)}
+.cp-chips{display:flex;gap:8px;margin-top:12px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.cp-chips::-webkit-scrollbar{display:none}
+.cp-chips button{flex:none;border:1px solid transparent;border-radius:99px;padding:9px 14px;font-size:13px;font-weight:700;color:rgba(255,255,255,.78);background:rgba(255,255,255,.13);-webkit-backdrop-filter:blur(18px) saturate(190%);backdrop-filter:blur(18px) saturate(190%);cursor:pointer}
+.cp-chips button.on{background:rgba(255,255,255,.94);color:#0b2e3a}
+.cp-list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.cp-item{border-radius:24px;overflow:hidden;animation:cpIn .45s cubic-bezier(.22,1,.36,1) both}
+@keyframes cpIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.cp-row{display:flex;align-items:center;gap:13px;width:100%;padding:15px 16px;border:0;background:transparent;color:#fff;text-align:left;cursor:pointer}
+.cp-logo{width:48px;height:48px;border-radius:15px;flex:none;display:grid;place-items:center;overflow:hidden;background:rgba(255,255,255,.94);box-shadow:0 8px 18px rgba(2,18,26,.30);position:relative}
+.cp-logo img{width:34px;height:34px;object-fit:contain;position:relative}
+.cp-logo .fb{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:800;color:#33565e}
+.cp-main{flex:1;min-width:0}
+.cp-name{font-size:16px;font-weight:750;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-name .l4{color:rgba(255,255,255,.45);font-weight:600}
+.cp-meta{font-size:12.5px;color:rgba(255,255,255,.68);margin-top:2px}
+.cp-meta .soon{color:#fcd34d;font-weight:750}
+.cp-amt{font-size:17.5px;font-weight:800;letter-spacing:-.025em;font-variant-numeric:tabular-nums;flex:none}
+.cp-chev{flex:none;color:rgba(255,255,255,.45);transition:transform .4s cubic-bezier(.22,1,.36,1);display:grid;place-items:center}
+.cp-chev svg{width:17px;height:17px}
+.cp-item.open .cp-chev{transform:rotate(180deg)}
+.cp-usage{margin:0 16px 14px}
+.cp-usage-lbl{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:rgba(255,255,255,.68);font-variant-numeric:tabular-nums;margin-bottom:6px}
+.cp-usage-lbl b{color:#fff}.cp-usage-lbl .free{color:#5eead4;font-weight:750;white-space:nowrap}
+.cp-bar{height:7px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+.cp-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#5eead4,#38bdf8)}
+.cp-bar i.hot{background:linear-gradient(90deg,#fcd34d,#fb923c)}
+.cp-detail{display:none;padding:2px 16px 16px}
+.cp-item.open .cp-detail{display:block}
+.cp-kv{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid rgba(255,255,255,.14);font-size:13.5px}
+.cp-kv span{color:rgba(255,255,255,.68)}.cp-kv b{font-variant-numeric:tabular-nums;text-align:right;font-weight:700}
+.cp-acts{display:flex;gap:7px;margin-top:12px}
+.cp-acts button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;height:38px;padding:0 4px;border-radius:99px;font-size:12.5px;font-weight:700;letter-spacing:-.01em;color:#fff;background:rgba(255,255,255,.14);border:1px solid transparent;-webkit-backdrop-filter:blur(18px) saturate(190%);backdrop-filter:blur(18px) saturate(190%);cursor:pointer}
+.cp-acts button svg{width:15px;height:15px;flex:none}
+.cp-acts button.primary{color:#99f6e4;background:rgba(45,212,191,.22)}
+.cp-acts button.danger{color:#fda4af;background:rgba(244,63,94,.18)}
+.cp-acts button:active{transform:scale(.96)}
+.cp-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;padding:13px;border-radius:99px;border:1px dashed rgba(153,246,228,.45);background:rgba(255,255,255,.08);color:#99f6e4;font-size:14.5px;font-weight:750;cursor:pointer}
+.cp-empty{text-align:center;color:rgba(255,255,255,.7);padding:34px 20px;font-size:14.5px;line-height:1.5;border-radius:24px}
+.cp-empty b{display:block;color:#fff;font-size:16px;margin-bottom:3px}
+@media (prefers-reduced-motion:reduce){.cp-item{animation:none}.cp-chev{transition:none}}
+@media (prefers-reduced-transparency:reduce){.cp-glass,.cp-chips button,.cp-acts button,.cp .ic{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(16,42,61,.92)}}
 </style></head><body>
 <div id="rot"><svg viewBox="0 0 24 24" style="width:44px;height:44px;color:var(--ac)"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M12 18h.01"/></svg><h1 style="font-size:20px">Please rotate your phone</h1><div class="sub">OurCircle works in portrait mode.</div></div>
 <div id="app"><div id="main"><div id="view"><div class="auth"><div class="sk"></div></div></div>
@@ -353,7 +411,7 @@ function subView(s){
  tasks:()=>{const td=today(),t=D("tasks"),f=S.tf||"today",open=x=>!x.done,L={today:x=>open(x)&&x.due&&x.due<=td,sched:x=>open(x)&&x.due,all:open,flag:x=>open(x)&&x.flag==="Yes",done:x=>x.done},N={today:"Today",sched:"Scheduled",all:"All",flag:"Flagged",done:"Completed"};
   const tile=k=>`<div class="tile smart ${f===k?"on":""}" data-a="tf" data-v="${k}"><div class="big" style="font-size:28px">${t.filter(L[k]).length}</div><div class="sub">${N[k]}</div></div>`,list=t.filter(L[f]).sort((a,b)=>((a.due||"9")+(a.time||"")).localeCompare((b.due||"9")+(b.time||"")));
   return back()+`<h1>Reminders</h1><div class="bento" style="margin:12px 0">${["today","sched","all","flag"].map(tile).join("")}</div><div class="row" style="margin-bottom:8px"><h2 style="margin:0" class="sp">${N[f]}</h2><button class="pill ${f==="done"?"on":""}" data-a="tf" data-v="${f==="done"?"today":"done"}">Completed</button>${f==="done"&&list.length?'<button class="pill" data-a="clr">Clear</button>':""}</div><div class="tile">${list.map(taskRow).join("")||empty("No reminders")}</div>`},
- cards:()=>back()+`<h1>Cards & accounts</h1><div class="sub" style="margin:4px 0 14px">Balances and billing dates</div>${D("cards").map(cardTile).join("")||empty("No cards yet. Tap + to add one.")}`,
+ cards:()=>cardsView(),
  payments:()=>{const t=today(),p=D("payments"),un=p.filter(x=>!x.paid).sort((a,b)=>(a.due||"").localeCompare(b.due||"")),pd=p.filter(x=>x.paid);
   const row=x=>`<div class="item ${x.paid?"done":""}"><button class="chk ${x.paid?"on":""}" data-a="pay" data-v="${x._c}:${x.id}" aria-label="Mark paid">${ic("chk")}</button><div class="sp"><div class="tx tr">${esc(x.title)}</div><div class="mut" style="${!x.paid&&x.due<t?"color:var(--bad)":""}">${x.paid?"Paid":x.due<t?"Overdue · ":"Due "}${x.paid?"":fmtD(x.due)}${x.repeat&&x.repeat!=="None"?" · "+x.repeat:""}</div></div><b>${money(x.amount)}</b></div>`;
   return back()+`<h1>Payments</h1><div class="tile t2" style="margin:12px 0"><h3>Total due</h3><div class="big">${money(un.reduce((n,x)=>n+ +x.amount,0))}</div></div><div class="tile">${un.map(row).join("")||empty("No payments due. Tap + to add one.")}</div>${pd.length?`<h2>Paid</h2><div class="tile">${pd.map(row).join("")}</div>`:""}`},
@@ -391,6 +449,74 @@ const getLay=()=>{try{const a=JSON.parse(localStorage.homeW);if(Array.isArray(a)
 function cardTile(c){const cr=isCr(c),bd=nextOn(c.billDay),dd=nextOn(c.dueDay),u=cr&&c.limit?Math.min(100,Math.round(c.bal/c.limit*100)):0;
  const when=(l,d)=>d?`<div class="row" style="margin-top:8px"><span class="sp" style="opacity:.85">${l}</span><b>${dfmt(d)} · ${dIn(d)===0?"today":"in "+dIn(d)+"d"}</b></div>`:"";
  return`<div class="tile ${cr?"hero":""}" data-a="card" data-v="${c._c}:${c.id}" style="margin-bottom:12px"><div class="row"><b class="sp tr" style="font-size:17px">${esc(c.name)}</b><span style="opacity:.8;font-size:13px">${esc(c.kind||"")}</span></div><div style="letter-spacing:.14em;opacity:.8;margin:2px 0 10px">${c.last4?"•••• "+esc(c.last4):"&nbsp;"}</div><div class="big" style="font-size:30px">${money(c.bal)}</div><div style="opacity:.85;font-size:14px">${cr?"Outstanding":"Available"}${cr&&c.limit?" · limit "+money(c.limit):""}</div>${cr&&c.limit?`<div class="bar" style="margin-top:10px"><i style="width:${u}%"></i></div>`:""}${when("Statement date",bd)}${when("Payment due",dd)}<div class="row" style="margin-top:14px;gap:8px"><button class="pill" data-a="cedit" data-v="${c._c}:${c.id}">Edit</button><button class="pill dl" data-a="cdel" data-v="${c._c}:${c.id}">Delete</button></div></div>`}
+
+/* Cards & accounts tracker UI */
+const BANK_DOMAINS=[[/\bsbi\b|state bank/,"sbi.co.in"],[/amex|american express/,"americanexpress.com"],[/hdfc/,"hdfcbank.com"],[/icici/,"icicibank.com"],[/axis/,"axisbank.com"],[/kotak/,"kotak.com"],[/\bpnb\b|punjab national/,"pnbindia.in"],[/bank of baroda|\bbob\b/,"bankofbaroda.in"],[/canara/,"canarabank.com"],[/union bank/,"unionbankofindia.co.in"],[/indusind/,"indusind.com"],[/yes bank/,"yesbank.in"],[/idfc/,"idfcfirstbank.com"],[/au small|au bank/,"aubank.in"],[/federal/,"federalbank.co.in"],[/rbl/,"rblbank.com"],[/hsbc/,"hsbc.co.in"],[/citi/,"citibank.co.in"],[/standard chartered|stanchart/,"sc.com"],[/paytm/,"paytm.com"],[/phonepe/,"phonepe.com"],[/gpay|google pay/,"pay.google.com"],[/amazon/,"amazon.in"],[/flipkart/,"flipkart.com"],[/cred\b/,"cred.club"],[/onecard/,"getonecard.app"],[/slice/,"sliceit.com"],[/jupiter/,"jupiter.money"],[/fi money|fi\b/,"fi.money"],[/niyo/,"goniyo.com"],[/scapia/,"scapia.cards"],[/tata neu/,"tatadigital.com"],[/swiggy/,"swiggy.com"],[/zomato/,"zomato.com"],[/makemytrip|mmt\b/,"makemytrip.com"],[/irctc/,"irctc.co.in"],[/apple/,"apple.com"],[/visa/,"visa.co.in"],[/mastercard/,"mastercard.co.in"],[/rupay/,"rupay.co.in"]];
+const bankDomain=n=>{const s=(n||"").toLowerCase();const m=BANK_DOMAINS.find(([re])=>re.test(s));return m?m[1]:null};
+const bankIni=n=>(n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+const cpCat=c=>isCr(c)?"credit":c.kind==="Wallet"?"wallet":"account";
+const cpDue=c=>isCr(c)?nextOn(c.dueDay):null;
+function cpMatch(c){const f=S.cf||"all",q=(S.cq||"").trim().toLowerCase();
+ if(f==="credit"&&cpCat(c)!=="credit")return false;
+ if(f==="account"&&cpCat(c)!=="account")return false;
+ if(f==="wallet"&&cpCat(c)!=="wallet")return false;
+ if(f==="soon"){const d=cpDue(c);if(!d||dIn(d)>7)return false}
+ return !q||(c.name+" "+(c.kind||"")+" "+(c.last4||"")).toLowerCase().includes(q)}
+const CPIC={log:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',upd:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg>',edit:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/></svg>',del:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>',chev:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>'};
+function cpItem(c,i){const cr=isCr(c),dd=cpDue(c),bd=cr?nextOn(c.billDay):null,open=S.co===c._c+":"+c.id;
+ const dom=bankDomain(c.name),u=cr&&c.limit?Math.min(100,Math.round((c.bal||0)/c.limit*100)):null;
+ const meta=cr?(dd?`<span class="${dIn(dd)<=7?"soon":""}">${dfmt(dd)} · ${dIn(dd)===0?"today":"in "+dIn(dd)+" days"}</span>`:""):"";
+ const kv=cr?[bd?["Statement",dfmt(bd)]:null,dd?["Due",dfmt(dd)+" · "+(dIn(dd)===0?"today":"in "+dIn(dd)+" days")]:null,c.limit?["Limit",money(c.limit)]:null,c.limit?["Free",money(Math.max(0,c.limit-(c.bal||0)))]:null].filter(Boolean):[];
+ return `<div class="cp-item cp-glass ${open?"open":""}" style="animation-delay:${i*55}ms">
+  <button class="cp-row" data-a="ctog" data-v="${c._c}:${c.id}">
+   <span class="cp-logo"><span class="fb">${esc(bankIni(c.name))}</span>${dom?`<img src="https://www.google.com/s2/favicons?domain=${dom}&sz=128" alt="" loading="lazy" onerror="this.remove()">`:""}</span>
+   <span class="cp-main"><span class="cp-name">${esc(c.name)}${c.last4?` <span class="l4">•• ${esc(c.last4)}</span>`:""}</span>${meta?`<span class="cp-meta" style="display:block">${meta}</span>`:""}</span>
+   <span class="cp-amt">${money(c.bal)}</span><span class="cp-chev">${CPIC.chev}</span></button>
+  ${u!==null?`<div class="cp-usage"><div class="cp-usage-lbl"><span><b>${u}% used</b></span><span class="free">${money(Math.max(0,c.limit-(c.bal||0)))} free</span></div><div class="cp-bar"><i class="${u>=60?"hot":""}" style="width:${u}%"></i></div></div>`:""}
+  <div class="cp-detail">${kv.map(([k,v])=>`<div class="cp-kv"><span>${k}</span><b>${v}</b></div>`).join("")}
+   <div class="cp-acts"><button class="primary" data-a="card" data-v="${c._c}:${c.id}">${CPIC.log}${cr?"Log":"Add"}</button><button data-a="cbal" data-v="${c._c}:${c.id}">${CPIC.upd}Update</button><button data-a="cedit" data-v="${c._c}:${c.id}">${CPIC.edit}Edit</button><button class="danger" data-a="cdel" data-v="${c._c}:${c.id}">${CPIC.del}Delete</button></div></div></div>`}
+function cardsList(){const all=D("cards").filter(cpMatch);
+ const credit=all.filter(c=>cpCat(c)==="credit").sort((a,b)=>{const da=cpDue(a),db=cpDue(b);return (da?dIn(da):9999)-(db?dIn(db):9999)||(a.name||"").localeCompare(b.name||"")});
+ const rest=all.filter(c=>cpCat(c)!=="credit").sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+ const items=[...credit,...rest];
+ return items.length?`<div class="cp-list">${items.map(cpItem).join("")}</div>`:`<div class="cp-empty cp-glass"><b>${D("cards").length?"Nothing matches":"No cards yet"}</b>${D("cards").length?"Try a different search or category.":"Tap + to add one."}</div>`}
+function cardsView(){const cards=D("cards"),credit=cards.filter(isCr);
+ const total=credit.reduce((n,c)=>n+(+c.bal||0),0);
+ const dues=credit.map(c=>[cpDue(c),c]).filter(([d,c])=>d&&(+c.bal||0)>0).sort((a,b)=>dIn(a[0])-dIn(b[0]));
+ const nd=dues[0]||credit.map(c=>[cpDue(c),c]).filter(([d])=>d).sort((a,b)=>dIn(a[0])-dIn(b[0]))[0];
+ const cats=[["all","All"],["credit","Credit"],["account","Accounts"],["wallet","Wallets"],["soon","Due soon"]];
+ requestAnimationFrame(cpRefract);
+ return `<div class="cp">${back()}<h1>Cards &amp; accounts</h1>
+  <div class="cp-glance cp-glass"><div><div class="cp-lbl">Total outstanding</div><div class="cp-total">${money(total)}</div></div>
+  ${nd?`<div class="cp-next"><b>${dfmt(nd[0])}</b><span>${esc(nd[1].name)} · ${dIn(nd[0])===0?"today":"in "+dIn(nd[0])+" days"}</span></div>`:""}</div>
+  <label class="cp-search cp-glass">${CPIC.search}<input id="cq" type="search" placeholder="Search" autocomplete="off" value="${esc(S.cq||"")}"></label>
+  <div class="cp-chips">${cats.map(([k,l])=>`<button data-a="cf" data-v="${k}" class="${(S.cf||"all")===k?"on":""}">${l}</button>`).join("")}</div>
+  <div id="clist">${cardsList()}</div>
+  <button class="cp-add" data-a="cadd">+&ensp;Add</button></div>`}
+/* Lens refraction: displacement only near edges, where supported */
+const cpMapCache={};
+function cpLensMap(w,h){const key=w+"x"+h;if(cpMapCache[key])return cpMapCache[key];
+ const s=3,W=Math.max(2,Math.round(w/s)),H=Math.max(2,Math.round(h/s)),band=18;
+ const cv=document.createElement("canvas");cv.width=W;cv.height=H;
+ const ctx=cv.getContext("2d"),img=ctx.createImageData(W,H);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const px=x*s,py=y*s,dx=Math.min(px,w-px),dy=Math.min(py,h-py),d=Math.min(dx,dy);
+  let nx=0,ny=0;if(dx<dy)nx=px<w/2?1:-1;else ny=py<h/2?1:-1;
+  const m=d<band?Math.pow(1-d/band,1.6):0,i=(y*W+x)*4;
+  img.data[i]=128+nx*m*120;img.data[i+1]=128+ny*m*120;img.data[i+2]=128;img.data[i+3]=255}
+ ctx.putImageData(img,0,0);return cpMapCache[key]=cv.toDataURL()}
+function cpRefract(){if(!window.CSS||!CSS.supports||!CSS.supports("backdrop-filter","url(#x)"))return;
+ let defs=document.getElementById("cpDefs");
+ if(!defs){const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("width","0");svg.setAttribute("height","0");svg.style.position="absolute";
+  svg.innerHTML='<defs id="cpDefs"></defs>';document.body.appendChild(svg);defs=svg.firstChild}
+ document.querySelectorAll(".cp-item,.cp-glance").forEach((el,idx)=>{const r=el.getBoundingClientRect();if(r.width<10)return;
+  const id="cpLens"+idx+"_"+Math.round(r.width)+"x"+Math.round(r.height);
+  if(!document.getElementById(id)){const f=document.createElementNS("http://www.w3.org/2000/svg","filter");
+   f.setAttribute("id",id);f.setAttribute("x","-5%");f.setAttribute("y","-5%");f.setAttribute("width","110%");f.setAttribute("height","110%");
+   f.innerHTML=`<feImage href="${cpLensMap(r.width,r.height)}" x="0" y="0" width="${r.width}" height="${r.height}" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="30" xChannelSelector="R" yChannelSelector="G"/>`;
+   defs.appendChild(f)}
+  el.style.backdropFilter=`url(#${id}) saturate(170%)`;el.style.webkitBackdropFilter=`url(#${id}) saturate(170%)`})}
+
 const nextDue=(d,r)=>{const x=new Date(d+"T00:00");r==="Monthly"?x.setMonth(x.getMonth()+1):x.setFullYear(x.getFullYear()+1);return x.toLocaleDateString("en-CA")};
 function formSheet(type){const[t,f]=FORMS[type],ms=Object.entries(circle().members||{});
  sheet(`<h1 style="font-size:22px;margin-bottom:14px">${t}</h1><form id="nf" data-type="${type}">${S.circles.length>1?`<select name="_space" aria-label="Space">${S.circles.map(c=>`<option value="${c.id}" ${c.id===circle().id?"selected":""}>${esc(c.name)}</option>`).join("")}</select>`:""}${f.map(([k,l,ty,at])=>ty==="pm"?`<select name="${k}" aria-label="${l}">${pmOpts(circle().id)}</select>`:ty?.startsWith("select")?`<select name="${k}" aria-label="${l}">${ty.slice(7).split(",").map(o=>`<option>${o}</option>`).join("")}</select>`:ty==="member"?`<select name="${k}" aria-label="${l}"><option value="">${l}: anyone</option>${ms.map(([u,m])=>`<option value="${u}">${esc(m.name)}</option>`).join("")}</select>`:`<input name="${k}" type="${ty||"text"}" placeholder="${l}" aria-label="${l}" ${at||""} ${ty==="number"?'step="any" inputmode="decimal"':""} ${["title","name","text","amount"].includes(k)||k==="date"&&type!=="task"||k==="due"&&type==="payment"?"required":""} ${ty==="date"&&type!=="task"?`value="${S.sel||today()}"`:""}>`).join("")}<button class="btn">Save</button></form>`)}
@@ -436,6 +562,11 @@ document.addEventListener("click",async e=>{
   modal(`<h1 style="font-size:20px;margin:0 0 6px;padding-right:36px">Apple Pay → ${esc(circle().name)}</h1><div class="sub" style="margin-bottom:12px">Payments are added as expenses, paid by you. Keep this link private.</div><ol style="padding-left:18px;font-size:14px;line-height:1.5;margin-bottom:14px"><li>Shortcuts → Automation → + → <b>Transaction</b>, pick your cards.</li><li>New Blank Automation → add <b>Get Contents of URL</b> and paste the link.</li><li>Method <b>POST</b>, Request Body <b>JSON</b>: <b>merchant</b> = Merchant, <b>amount</b> = Amount, <b>card</b> = Card or Pass (from Shortcut Input).</li><li>Turn off <b>Ask Before Running</b>.</li></ol><button class="btn" data-a="cplink" data-v="${u}">Copy link</button><button class="btn l" data-a="hookreset" style="margin-top:6px">Make a new link</button>`);return}
  else if(a==="cplink"){navigator.clipboard?.writeText(v);toast("Link copied");return}
  else if(a==="ntest"){const r=await fetch(pushUrl,{method:"POST",headers:{authorization:"Bearer "+await auth.currentUser.getIdToken(),"content-type":"application/json"},body:JSON.stringify({cid:circle().id,title:"OurCircle",body:"Test notification ✓",test:true,url:location.origin+location.pathname})}),t=await r.text();toast(!r.ok?"Sender error: "+t.slice(0,50):t==="sent 0"?"No device registered. Tap Enable notifications first":"Sent. Close the app and wait a few seconds");return}
+ else if(a==="cf")S.cf=v;
+ else if(a==="ctog")S.co=S.co===v?"":v;
+ else if(a==="cadd")return formSheet("card");
+ else if(a==="cbal"){const[c,i]=v.split(":"),k=((S.A[c]||{}).cards||[]).find(x=>x.id===i);if(!k)return;
+  sheet(`<h1 style="font-size:22px">${esc(k.name)}</h1><div class="sub" style="margin:4px 0 16px">${isCr(k)?"You owe":"Available"} ${money(k.bal)}</div><form id="cs" data-c="${c}" data-i="${i}"><label class="fl">Correct the balance to<input name="bal" type="number" step="any" inputmode="decimal" placeholder="Balance" required></label><button class="btn">Set balance</button></form>`);return}
  else if(a==="card"){const[c,i]=v.split(":"),k=((S.A[c]||{}).cards||[]).find(x=>x.id===i);if(!k)return;const cr=isCr(k),dd=nextOn(k.dueDay);
   sheet(`<h1 style="font-size:22px">${esc(k.name)}</h1><div class="sub" style="margin:4px 0 16px">${k.last4?"•••• "+esc(k.last4)+" · ":""}${cr?"You owe":"Available"} ${money(k.bal)}${cr&&dd?" · due "+dfmt(dd):""}</div><form id="cp" data-c="${c}" data-i="${i}" data-cr="${cr?1:0}"><label class="fl">${cr?"Paid your bill? Enter the amount":"Added money? Enter the amount"}<input name="amt" type="number" step="any" inputmode="decimal" placeholder="Amount" required></label><button class="btn">${cr?"Record payment":"Add money"}</button></form><div class="mut" style="margin-top:12px;text-align:center">${cr?"This lowers what you owe on the card.":"This raises the available balance."} To fix the balance, use Edit on the card.</div>`);return}
  else if(a==="cedit"){const[c,i]=v.split(":"),k=((S.A[c]||{}).cards||[]).find(x=>x.id===i);if(!k)return;
@@ -481,6 +612,7 @@ $("#ics").addEventListener("change",async e=>{const f=e.target.files[0];e.target
   toast(`Imported ${ev.length} events`+(ev.rep?` (${ev.rep} repeating: first date only)`:""));log(`${nm(me())} imported ${ev.length} calendar events`)}catch(x){err(x)}});
 document.addEventListener("input",e=>{const t=e.target;
  if(t.id==="nq"){S.q=t.value;$("#nl").innerHTML=nlist();return}
+ if(t.id==="cq"){S.cq=t.value;const l=$("#clist");if(l)l.innerHTML=cardsList();requestAnimationFrame(cpRefract);return}
  if(t.id==="nb"){t.style.height="auto";t.style.height=t.scrollHeight+"px";const id=t.dataset.id,v=t.value,cid=circle().id;clearTimeout(S.nt);S.nt=setTimeout(()=>updateDoc(doc(db,"circles",cid,"notes",id),{body:v,upd:serverTimestamp()}).catch(err),500)}});
 document.addEventListener("keydown",e=>{const t=e.target;if(t.id!=="nb"||e.key!=="Enter")return;
  const v=t.value,p=t.selectionStart,ls=v.lastIndexOf("\n",p-1)+1,line=v.slice(ls,p);
