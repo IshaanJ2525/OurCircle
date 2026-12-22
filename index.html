@@ -278,7 +278,7 @@ const FORMS={event:["New event",[["title","Title"],["date","Date","date"],["time
  card:["Add card or account",[["name","Name (e.g. HDFC Regalia)"],["kind","Type","select:Credit card,Debit card,Bank account,Wallet"],["last4","Last 4 digits only","text",'maxlength="4" inputmode="numeric" pattern="[0-9]{4}" title="4 digits"'],["limit","Credit limit (optional)","number"],["bal","Balance (credit card: amount owed)","number"],["billDay","Statement / billing day (1-31)","number",'min="1" max="31"'],["dueDay","Payment due day (1-31)","number",'min="1" max="31"']]],
  meal:["Plan a meal",[["date","Date","date"],["slot","Meal","select:Breakfast,Lunch,Dinner,Snack"],["text","What's on the menu"]]],
  birthday:["Birthday / date",[["name","Name or occasion"],["date","Date","date"]]]};
-const S={user:null,circles:[],cid:localStorage.cid,tab:"home",sub:null,calv:"month",sel:null,d:{},A:{},subs:{},unsubs:[],seen:+localStorage.seen||0,ready:false,auth:"welcome",theme:localStorage.theme||"system"};
+const S={user:null,circles:[],cid:localStorage.cid,tab:"home",sub:null,calv:"month",sel:null,d:{},A:{},subs:{},ld:{},unsubs:[],seen:+localStorage.seen||0,ready:false,auth:"welcome",theme:localStorage.theme||"system"};
 const today=()=>new Date().toLocaleDateString("en-CA");
 const circle=()=>S.circles.find(c=>c.id===S.cid)||S.circles[0];
 const me=()=>S.user?.uid, nm=u=>circle()?.members?.[u]?.name||"Someone",ini=n=>(n||"?").trim()[0].toUpperCase();
@@ -304,21 +304,37 @@ const googleIn=()=>{const p=new GoogleAuthProvider(); // popup is what worked in
 getRedirectResult(auth).catch(err);
 
 /* ---------- data ---------- */
-onAuthStateChanged(auth,u=>{S.authReady=true;S.user=u;S.unsubs.forEach(f=>f());S.unsubs=[];lk="";S.fail=0;S.circles=[];S.d={};Object.values(S.subs).flat().forEach(f=>f());S.subs={};S.A={};S.ready=false;
+const killSubs=id=>{const m=S.subs[id];if(m)for(const k in m){clearTimeout(m[k].tm);m[k].un?.()}delete S.subs[id];delete S.A[id];delete S.ld[id]};
+onAuthStateChanged(auth,u=>{S.authReady=true;S.user=u;S.unsubs.forEach(f=>f());S.unsubs=[];lk="";S.fail=0;S.circles=[];S.d={};Object.keys(S.subs).forEach(killSubs);S.ready=false;
  if(!u){render();return}
- S.unsubs.push(onSnapshot(query(collection(db,"circles"),where("memberIds","array-contains",u.uid)),s=>{
-  if(s.empty){if(!S.mk&&!S.fail){S.mk=1;solo().catch(e=>{S.fail=1;err(e);S.ready=true;render()}).finally(()=>S.mk=0)}return} // on failure fall back to the create/join screen // solo use: first login gets a personal space, join others anytime
-  S.circles=s.docs.map(d=>({id:d.id,...d.data()}));S.ready=true;if(!S.circles.find(c=>c.id===S.cid))S.cid=S.circles[0]?.id;localStorage.cid=S.cid||"";listen();render()},err))});
+ let tries=0;const start=()=>{if(S.user!==u)return;
+  S.unsubs.push(onSnapshot(query(collection(db,"circles"),where("memberIds","array-contains",u.uid)),s=>{tries=0;
+   if(s.empty){if(!S.mk&&!S.fail){S.mk=1;solo().catch(e=>{S.fail=1;err(e);S.ready=true;render()}).finally(()=>S.mk=0)}return} // on failure fall back to the create/join screen // solo use: first login gets a personal space, join others anytime
+   S.circles=s.docs.map(d=>({id:d.id,...d.data()}));S.ready=true;if(!S.circles.find(c=>c.id===S.cid))S.cid=S.circles[0]?.id;localStorage.cid=S.cid||"";listen();render()},
+  e=>{S.unsubs=[];if(S.user!==u)return;const wait=[1e3,2e3,5e3,1e4,3e4][Math.min(tries++,4)];setTimeout(start,wait);if(tries===5)err(e)}))};
+ start()});
 
+const COLS=()=>[...Object.values(COL),"messages","activity"];
+function subCol(c,k){
+ const m=S.subs[c.id]||(S.subs[c.id]={}),st=m[k]||(m[k]={tries:0});
+ if(st.un||st.tm)return; // already live or retry pending
+ const ref=collection(db,"circles",c.id,k),q=k==="messages"||k==="activity"?query(ref,orderBy("ts","desc"),limit(k==="messages"?100:30)):ref;
+ st.un=onSnapshot(q,s=>{st.tries=0;(S.ld[c.id]||(S.ld[c.id]=new Set())).add(k);(S.A[c.id]||(S.A[c.id]={}))[k]=s.docs.map(d=>({id:d.id,...d.data()}));
+   if(k==="messages")s.docChanges().forEach(ch=>{const mm=ch.doc.data();if(ch.type==="added"&&!s.metadata.fromCache&&mm.uid!==me()&&mm.ts&&Date.now()-mm.ts.toMillis()<2e4&&(document.hidden||S.tab!=="chat"||c.id!==circle().id))notify(nmc(c.id,mm.uid)+" · "+c.name,mm.text)});
+   rq()},
+  e=>{st.un=null; // listener died (e.g. permission race right after joining) — retry with backoff instead of staying empty until hard refresh
+   if(!S.user||!S.circles.find(x=>x.id===c.id))return;
+   const wait=[1e3,2e3,5e3,1e4,3e4][Math.min(st.tries++,4)];
+   st.tm=setTimeout(()=>{st.tm=null;const cc=S.circles.find(x=>x.id===c.id);if(cc&&S.user)subCol(cc,k)},wait);
+   if(st.tries===5)toast("Still syncing — check your connection")})}
 function listen(){
  const ids=new Set(S.circles.map(c=>c.id));
- for(const id in S.subs)if(!ids.has(id)){S.subs[id].forEach(f=>f());delete S.subs[id];delete S.A[id]}
- for(const c of S.circles){if(S.subs[c.id])continue;S.A[c.id]={};S.subs[c.id]=[];
-  for(const k of [...Object.values(COL),"messages","activity"]){
-   const ref=collection(db,"circles",c.id,k),q=k==="messages"||k==="activity"?query(ref,orderBy("ts","desc"),limit(k==="messages"?100:30)):ref;
-   S.subs[c.id].push(onSnapshot(q,s=>{S.A[c.id][k]=s.docs.map(d=>({id:d.id,...d.data()}));
-    if(k==="messages")s.docChanges().forEach(ch=>{const m=ch.doc.data();if(ch.type==="added"&&!s.metadata.fromCache&&m.uid!==me()&&m.ts&&Date.now()-m.ts.toMillis()<2e4&&(document.hidden||S.tab!=="chat"||c.id!==circle().id))notify(nmc(c.id,m.uid)+" · "+c.name,m.text)});
-    rq()},()=>{}))}}}
+ for(const id in S.subs)if(!ids.has(id))killSubs(id);
+ for(const c of S.circles){S.A[c.id]=S.A[c.id]||{};for(const k of COLS())subCol(c,k)}}
+// returning to the app / back online: re-attach any dead listeners and repaint
+const resync=()=>{if(!S.user)return;listen();rq()};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)resync()});
+addEventListener("online",resync);
 async function notify(t,b){if(window.Notification?.permission!=="granted")return;const r=await navigator.serviceWorker?.ready;r?.showNotification(t,{body:b,icon:"icon-192.png",tag:"chat"})}
 async function enablePush(){try{
  if(!(await isSupported())||!window.Notification)return toast("Open from Home Screen (iOS 16.4+)");
@@ -335,6 +351,7 @@ function render(){
  if(!S.user)return authView();
  if(!S.ready)return $("#view").innerHTML='<div class="sk"></div><div class="sk"></div>';
  if(!circle())return onboard();
+ if(!S.ld[circle().id]?.size)return $("#view").innerHTML='<div class="sk"></div><div class="mut" style="text-align:center;margin-top:14px">Syncing your space…</div><div class="sk"></div>';
  if(S.tab==="chat"&&$("#msgs")){msgs();return}
  if(S.sub?.startsWith("note:")&&$("#nb"))return; // never re-render under the cursor
  $("#view").classList.remove("au");$("#tabs").hidden=false;$("#tabs").innerHTML=TABS.map(([k,l])=>`<button data-a="tab" data-v="${k}" class="${S.tab===k&&!S.sub?"on":""}" aria-label="${l}">${ic(k)}<span>${l}</span>${k==="chat"&&unread()&&S.tab!=="chat"?'<i class="dot"></i>':""}</button>`).join("");
@@ -593,7 +610,7 @@ document.addEventListener("submit",async e=>{e.preventDefault();const f=e.target
   if(m==="up"){const c=await createUserWithEmailAndPassword(auth,d.e,d.p);await updateProfile(c.user,{displayName:d.n})}else await signInWithEmailAndPassword(auth,d.e,d.p)}
  else if(f.id==="cc"){await mkCircle(d.n);closeSheet()}
  else if(f.id==="jc"){const s=await getDocs(query(collection(db,"circles"),where("code","==",d.c.trim().toUpperCase())));if(s.empty)return toast("Code not found");const u=S.user;
-  await updateDoc(s.docs[0].ref,{memberIds:arrayUnion(u.uid),["members."+u.uid]:{name:u.displayName||u.email.split("@")[0]}});S.cid=localStorage.cid=s.docs[0].id;lk="";closeSheet()}
+  await updateDoc(s.docs[0].ref,{memberIds:arrayUnion(u.uid),["members."+u.uid]:{name:u.displayName||u.email.split("@")[0]}});S.cid=localStorage.cid=s.docs[0].id;lk="";closeSheet();toast("Joined — syncing your space…");listen()}
  else if(f.id==="comp"){if(!d.t.trim())return;f.reset();addDoc(cref("messages"),{text:d.t.trim(),uid:me(),ts:serverTimestamp()});ping(circle().id,`${nm(me())} · ${circle().name}`,d.t.trim());return}
  else if(f.id==="ee"){const{c,i}=f.dataset;await updateDoc(doc(db,"circles",c,"events",i),{title:d.title.trim(),date:d.date,time:d.time||"",place:d.place||"",desc:d.desc||""});S.sel=d.date;closeSheet()}
  else if(f.id==="ce"){const{c,i}=f.dataset;await updateDoc(doc(db,"circles",c,"cards",i),{name:d.name.trim(),kind:d.kind,last4:(d.last4||"").replace(/\D/g,"").slice(0,4),limit:+d.limit||0,bal:+d.bal||0,billDay:+d.billDay||0,dueDay:+d.dueDay||0});closeSheet()}
@@ -625,5 +642,10 @@ document.addEventListener("change",e=>{const t=e.target;if(t.name==="_space"){co
 let fitT;function fit(on){const a=$("#app");a.classList.toggle("fit",on);a.style.setProperty("--H",Math.max(screen.height,screen.width)+"px")}
 // the app is sized to the viewport iOS actually paints; the strip iOS leaves below it acts as the bottom margin, so the bar sits close to the edge
 
-if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
+if("serviceWorker"in navigator){const hadCtl=!!navigator.serviceWorker.controller;let swReg;
+ navigator.serviceWorker.register("sw.js").then(r=>{swReg=r;r.update().catch(()=>{})}).catch(()=>{});
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)swReg?.update().catch(()=>{})});
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!hadCtl||sessionStorage.ocUpd)return;sessionStorage.ocUpd=1;
+  const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||"")||document.activeElement?.isContentEditable;
+  if(typing)toast("Update ready — reopen the app to apply");else location.reload()})}
 </script></body></html>
