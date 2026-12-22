@@ -372,9 +372,9 @@ const taskRow=t=>{const od=!t.done&&t.due&&(t.due<today()||(t.due===today()&&t.t
 const evRow=e=>`<div class="item" data-a="evedit" data-v="${e._c}:${e.id}"><div class="sp"><div class="tr" style="font-weight:600">${esc(e.title)}</div><div class="mut">${fmtD(e.date)}${e.time?" · "+e.time:""}${e.place?" · "+esc(e.place):""}</div></div>${avc(e._c,e.by,"s")}</div>`;
 function header(t,s){const h=new Date().getHours();S.ttl=t||(h<12?"Good morning":h<18?"Good afternoon":"Good evening");return`<div style="margin:6px 0 16px"><h1 class="lt">${esc(S.ttl)}</h1><div class="sub">${s??new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</div></div>`}
 function home(){
- const t=today(),sum=a=>a.reduce((n,x)=>n+ +x.amount,0),in30=new Date(Date.now()+7*864e5).toLocaleDateString("en-CA"),pl=(n,w)=>n+" "+w+(n>1?"s":"");
+ const t=today(),sum=a=>a.reduce((n,x)=>n+ +x.amount,0),pl=(n,w)=>n+" "+w+(n>1?"s":"");
  const in7=new Date(Date.now()+7*864e5).toLocaleDateString("en-CA"),cardDue=ALL("cards").filter(c=>isCr(c)&&c.dueDay&&c.bal>0).map(c=>({title:c.name+" bill",due:nextOn(c.dueDay).toLocaleDateString("en-CA"),amount:c.bal,_n:c._n})),c7=cardDue.filter(x=>x.due<=in7).length;
- const pay=[...cardDue].sort((a,b)=>a.due.localeCompare(b.due)),soon=pay.filter(x=>x.due<=in30),over=pay.filter(x=>x.due<t);
+ const pay=[...cardDue].sort((a,b)=>a.due.localeCompare(b.due)),soon=pay.filter(x=>x.due<=in7),over=pay.filter(x=>x.due<t);
  const owe=S.circles.reduce((n,c)=>n+Math.max(0,-((bal(c.id)[me()])||0)),0);
  const ev=ALL("events").sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||""))),up=ev.filter(e=>e.date>=t);
  const open=ALL("tasks").filter(x=>!x.done),odT=open.filter(x=>x.due&&x.due<t),tdT=open.filter(x=>x.due===t),evT=ev.filter(e=>e.date===t);
@@ -500,13 +500,13 @@ function cardsList(){const all=D("cards").filter(cpMatch);
  const items=[...credit,...rest];
  return items.length?`<div class="cp-list">${items.map(cpItem).join("")}</div>`:`<div class="cp-empty cp-glass"><b>${D("cards").length?"Nothing matches":"No cards yet"}</b>${D("cards").length?"Try a different search or category.":"Tap + to add one."}</div>`}
 function cardsView(){const cards=D("cards"),credit=cards.filter(isCr);
- const total=credit.reduce((n,c)=>n+(+c.bal||0),0);
+ const due7=credit.filter(c=>c.dueDay&&(+c.bal||0)>0&&dIn(nextOn(c.dueDay))<=7).reduce((n,c)=>n+(+c.bal||0),0);
  const dues=credit.map(c=>[cpDue(c),c]).filter(([d,c])=>d&&(+c.bal||0)>0).sort((a,b)=>dIn(a[0])-dIn(b[0]));
  const nd=dues[0]||credit.map(c=>[cpDue(c),c]).filter(([d])=>d).sort((a,b)=>dIn(a[0])-dIn(b[0]))[0];
  const cats=[["all","All"],["credit","Credit"],["account","Accounts"],["wallet","Wallets"],["soon","Due soon"]];
  requestAnimationFrame(cpRefract);
  return `<div class="cp">${back()}<h1>Cards &amp; accounts</h1>
-  <div class="cp-glance cp-glass"><div><div class="cp-lbl">Total outstanding</div><div class="cp-total">${money(total)}</div></div>
+  <div class="cp-glance cp-glass"><div><div class="cp-lbl">Due in next 7 days</div><div class="cp-total">${money(due7)}</div></div>
   ${nd?`<div class="cp-next"><b>${dfmt(nd[0])}</b><span>${esc(nd[1].name)} · ${dIn(nd[0])===0?"today":"in "+dIn(nd[0])+" days"}</span></div>`:""}</div>
   <label class="cp-search cp-glass">${CPIC.search}<input id="cq" type="search" placeholder="Search" autocomplete="off" value="${esc(S.cq||"")}"></label>
   <div class="cp-chips">${cats.map(([k,l])=>`<button data-a="cf" data-v="${k}" class="${(S.cf||"all")===k?"on":""}">${l}</button>`).join("")}</div>
